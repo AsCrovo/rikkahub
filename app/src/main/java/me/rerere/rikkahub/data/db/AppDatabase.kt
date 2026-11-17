@@ -81,7 +81,7 @@ import me.rerere.rikkahub.utils.JsonInstant
         AutoMigration(from = 28, to = 29, spec = Migration_28_29::class),
         AutoMigration(from = 29, to = 30),
         AutoMigration(from = 31, to = 32),
-        AutoMigration(from = 33, to = 34),
+        // 33 -> 34 用 Migration_33_34：要顺带清掉第三方魔改版留下的 ConversationEntity.dice_presets 列
     ]
 )
 @TypeConverters(TokenUsageConverter::class)
