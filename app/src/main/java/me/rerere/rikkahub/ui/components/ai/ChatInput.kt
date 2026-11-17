@@ -100,6 +100,8 @@ import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.getQuickMessagesOfAssistant
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
+import me.rerere.rikkahub.data.model.DEFAULT_DICE_PRESETS
+import me.rerere.rikkahub.data.model.DicePreset
 import me.rerere.rikkahub.data.model.QuickMessage
 import me.rerere.rikkahub.service.InboxState
 import me.rerere.rikkahub.service.QueuedMessage
@@ -148,6 +150,9 @@ fun ChatInput(
     onStartVoiceMode: (() -> Unit)? = null,
     voiceState: VoiceSessionState = VoiceSessionState(),
     onStopVoiceMode: () -> Unit = {},
+    // 掷骰子弹窗的快捷预设，存在设置里，不进会话数据库
+    dicePresets: List<DicePreset> = DEFAULT_DICE_PRESETS,
+    onUpdateDicePresets: ((List<DicePreset>) -> Unit)? = null,
 ) {
     val toaster = LocalToaster.current
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -201,6 +206,8 @@ fun ChatInput(
             onDirectRoll = { result ->
                 state.insertTextAtCursor(result.toString())
             },
+            presets = dicePresets,
+            onUpdatePresets = onUpdateDicePresets,
         )
     }
     LaunchedEffect(asrState.status) {

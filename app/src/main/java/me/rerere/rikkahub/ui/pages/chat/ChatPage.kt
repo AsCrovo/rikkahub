@@ -411,6 +411,10 @@ private fun ChatPageContent(
                     settings = setting,
                     assistant = assistant,
                     chatModel = currentChatModel,
+                    dicePresets = setting.dicePresets,
+                    onUpdateDicePresets = { updated ->
+                        vm.updateSettings { it.copy(dicePresets = updated) }
+                    },
                     hazeState = hazeState,
                     completionProviders = completionProviders,
                     onCancelClick = {

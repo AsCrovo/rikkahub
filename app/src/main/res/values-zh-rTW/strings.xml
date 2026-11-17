@@ -1889,4 +1889,14 @@
   <string name="chat_input_dice_invalid_range">最小值必須 ≤ 最大值</string>
   <string name="chat_input_dice_roll_and_insert">立即投擲</string>
   <string name="chat_input_dice_insert_module">插入佔位符</string>
+  <string name="chat_input_dice_presets">快捷預設</string>
+  <string name="chat_input_dice_presets_manage">管理</string>
+  <string name="chat_input_dice_presets_manage_title">骰子預設</string>
+  <string name="chat_input_dice_preset_save">存為預設</string>
+  <string name="chat_input_dice_preset_name">預設名稱（選填）</string>
+  <string name="chat_input_dice_preset_add">新增預設</string>
+  <string name="chat_input_dice_preset_reset">恢復預設</string>
+  <string name="chat_input_dice_preset_delete">刪除預設</string>
+  <string name="chat_input_dice_preset_already_exists">已存在相同區間的預設</string>
+  <string name="chat_input_dice_presets_empty">還沒有預設</string>
 </resources>

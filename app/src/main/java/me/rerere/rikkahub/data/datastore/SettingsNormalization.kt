@@ -92,6 +92,8 @@ internal fun Settings.withoutInvalidReferences(): Settings {
         modeInjections = settings.modeInjections.distinctBy { it.id },
         lorebooks = settings.lorebooks.distinctBy { it.id },
         quickMessages = settings.quickMessages.distinctBy { it.id },
+        // 允许删空，只在区间重复时去掉后来的那一条
+        dicePresets = settings.dicePresets.distinctBy { it.min to it.max },
     )
 }
 

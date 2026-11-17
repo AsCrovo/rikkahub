@@ -1889,4 +1889,14 @@
   <string name="chat_input_dice_invalid_range">Min must be ≤ max</string>
   <string name="chat_input_dice_roll_and_insert">Roll Now</string>
   <string name="chat_input_dice_insert_module">Insert Placeholder</string>
+  <string name="chat_input_dice_presets">Presets</string>
+  <string name="chat_input_dice_presets_manage">Manage</string>
+  <string name="chat_input_dice_presets_manage_title">Dice Presets</string>
+  <string name="chat_input_dice_preset_save">Save as preset</string>
+  <string name="chat_input_dice_preset_name">Preset name (optional)</string>
+  <string name="chat_input_dice_preset_add">Add preset</string>
+  <string name="chat_input_dice_preset_reset">Reset to defaults</string>
+  <string name="chat_input_dice_preset_delete">Delete preset</string>
+  <string name="chat_input_dice_preset_already_exists">A preset with this range already exists</string>
+  <string name="chat_input_dice_presets_empty">No presets yet</string>
 </resources>

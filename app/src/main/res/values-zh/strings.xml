@@ -1891,4 +1891,14 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="chat_input_dice_invalid_range">最小值必须 ≤ 最大值</string>
   <string name="chat_input_dice_roll_and_insert">立即投掷</string>
   <string name="chat_input_dice_insert_module">插入占位符</string>
+  <string name="chat_input_dice_presets">快捷预设</string>
+  <string name="chat_input_dice_presets_manage">管理</string>
+  <string name="chat_input_dice_presets_manage_title">骰子预设</string>
+  <string name="chat_input_dice_preset_save">存为预设</string>
+  <string name="chat_input_dice_preset_name">预设名称（可选）</string>
+  <string name="chat_input_dice_preset_add">添加预设</string>
+  <string name="chat_input_dice_preset_reset">恢复默认</string>
+  <string name="chat_input_dice_preset_delete">删除预设</string>
+  <string name="chat_input_dice_preset_already_exists">已存在相同区间的预设</string>
+  <string name="chat_input_dice_presets_empty">还没有预设</string>
 </resources>
