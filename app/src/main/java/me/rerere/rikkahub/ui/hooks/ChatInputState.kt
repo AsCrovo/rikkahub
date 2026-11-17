@@ -3,6 +3,7 @@ package me.rerere.rikkahub.ui.hooks
 import android.net.Uri
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.ui.text.TextRange
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +34,16 @@ class ChatInputState {
 
     fun setMessageText(text: String) {
         textContent.setTextAndPlaceCursorAtEnd(text)
+    }
+
+    /** 在光标（或选区）处插入文本，并把光标移到插入内容末尾 */
+    fun insertTextAtCursor(content: String) {
+        val selection = textContent.selection
+        val start = minOf(selection.start, selection.end)
+        textContent.edit {
+            replace(start, maxOf(selection.start, selection.end), content)
+            this.selection = TextRange(start + content.length)
+        }
     }
 
     // 追加到已有文本之后；已有内容且不以换行结尾时自动补一个换行

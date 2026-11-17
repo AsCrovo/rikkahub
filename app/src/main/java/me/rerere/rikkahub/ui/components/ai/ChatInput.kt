@@ -92,6 +92,7 @@ import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.ArrowUp02
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.ComputerTerminal01
+import me.rerere.hugeicons.stroke.Dices
 import me.rerere.hugeicons.stroke.Fullscreen
 import me.rerere.hugeicons.stroke.Zap
 import me.rerere.rikkahub.R
@@ -189,6 +190,19 @@ fun ChatInput(
     val asrPermission = rememberPermissionState(PermissionRecordAudio)
     PermissionManager(permissionState = asrPermission)
     var asrBaseText by remember { mutableStateOf("") }
+    // 骰子弹窗：一期只在发送时兑现占位符，不改动数据库
+    var showDiceDialog by remember { mutableStateOf(false) }
+    if (showDiceDialog) {
+        DiceInsertDialog(
+            onDismissRequest = { showDiceDialog = false },
+            onInsertModule = { min, max ->
+                state.insertTextAtCursor("{{dice:$min-$max}}")
+            },
+            onDirectRoll = { result ->
+                state.insertTextAtCursor(result.toString())
+            },
+        )
+    }
     LaunchedEffect(asrState.status) {
         when (asrState.status) {
             ASRStatus.Listening -> {
@@ -330,6 +344,15 @@ fun ChatInput(
                             Icon(
                                 imageVector = HugeIcons.Add01,
                                 contentDescription = stringResource(R.string.more_options)
+                            )
+                        }
+
+                        ActionIconButton(
+                            onClick = { showDiceDialog = true }
+                        ) {
+                            Icon(
+                                imageVector = HugeIcons.Dices,
+                                contentDescription = stringResource(R.string.chat_input_dice_title)
                             )
                         }
 

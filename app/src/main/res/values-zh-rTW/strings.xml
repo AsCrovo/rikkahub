@@ -1881,4 +1881,12 @@
   <string name="backup_page_import_deepseek_complete">DeepSeek 匯入完成</string>
   <string name="backup_page_import_deepseek_summary">已匯入 %1$d 個對話\n略過 %2$d 個已存在的對話\n略過 %3$d 個空對話\n%4$d 個附件未包含在匯出檔中或無法匯入，已保留檔案名稱提示。</string>
   <string name="backup_page_import_deepseek_missing_attachment">[附件未包含在匯出檔中或無法匯入：%1$s]</string>
+  <string name="chat_input_dice_title">擲骰子</string>
+  <string name="chat_input_dice_desc">插入一個發送時才兌現的骰子佔位符，或立即擲出並插入結果。</string>
+  <string name="chat_input_dice_min">最小值</string>
+  <string name="chat_input_dice_max">最大值</string>
+  <string name="chat_input_dice_invalid_number">無效數字</string>
+  <string name="chat_input_dice_invalid_range">最小值必須 ≤ 最大值</string>
+  <string name="chat_input_dice_roll_and_insert">立即投擲</string>
+  <string name="chat_input_dice_insert_module">插入佔位符</string>
 </resources>

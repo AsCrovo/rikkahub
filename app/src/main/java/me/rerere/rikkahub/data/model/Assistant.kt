@@ -10,6 +10,7 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.tools.local.LocalToolOption
 import me.rerere.rikkahub.utils.SimpleCache
+import me.rerere.rikkahub.utils.resolveDiceRolls
 import java.util.concurrent.TimeUnit
 import kotlin.uuid.Uuid
 
@@ -273,4 +274,13 @@ fun getTriggeredInjections(
     return injections
         .filter { it.isTriggered(context) }
         .sortedByDescending { it.priority }
+}
+
+/** 把用户消息里的骰子占位符（`{{dice:1-20}}` / `{{骰子:6}}` 等）兑现成随机数 */
+fun List<UIMessagePart>.resolveDiceRolls(): List<UIMessagePart> = map { part ->
+    if (part is UIMessagePart.Text) {
+        part.copy(text = part.text.resolveDiceRolls())
+    } else {
+        part
+    }
 }
