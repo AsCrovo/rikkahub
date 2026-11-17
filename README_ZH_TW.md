@@ -14,14 +14,99 @@
   <img src="docs/img/poster.png" alt="RikkaHub" width="800" />
 </div>
 
+> [!IMPORTANT]
+> **這是 [RikkaHub](https://github.com/rikkahub/rikkahub) 的個人 fork（魔改版）。**
+> 基於上游 **3.3.0**（`eb33917e`），額外實作了對話「擲骰子」功能。
+> 下方的官方下載連結仍然指向官方發布，本 fork 的下載見 [下載本 fork](#-下載本-fork)。
+> 上游不接受 Pull Request，本 fork 與上游專案沒有隸屬關係，也不受其支援。
+
+## 🍴 關於本 fork
+
+| | |
+|:---|:---|
+| **基線** | RikkaHub `3.3.0`（`eb33917e`） |
+| **儲存庫** | https://github.com/AsCrovo/rikkahub |
+| **分支** | [`local/dice`](https://github.com/AsCrovo/rikkahub/tree/local/dice) |
+| **發布** | [`dice-impl-v3`](https://github.com/AsCrovo/rikkahub/releases/tag/dice-impl-v3) |
+| **授權** | AGPL-3.0，繼承自上游 |
+| **實作方式** | Vibe coding —— 見 [Vibe Coding 聲明](#-vibe-coding-聲明) |
+
 ## 🚀 下載
 
-🔗 [前往官網下載](https://rikka-ai.com/download)（推薦）
+🔗 [前往官網下載](https://rikka-ai.com/download)（推薦，官方版）
 
-🔗 [前往 Google Play 下載](https://play.google.com/store/apps/details?id=me.rerere.rikkahub)
+🔗 [前往 Google Play 下載](https://play.google.com/store/apps/details?id=me.rerere.rikkahub)（官方版）
 
 > [!WARNING]
 > RikkaHub 存在許多 fork 版本，fork 版本出現問題與 RikkaHub 無關，請謹慎使用 fork 版本，避免隱私洩露或者過度索要權限問題。
+> **本儲存庫正是其中一個 fork**，請不要將本 fork 的問題回報給上游。
+
+## 🍴 下載本 fork
+
+到 [**最新 Release**](https://github.com/AsCrovo/rikkahub/releases/tag/dice-impl-v3) 下載 APK：
+
+| 檔案 | 適用場景 |
+|:---|:---|
+| `RikkaHub-Dice-v3-universal.apk`（61 MB） | 通用包，任何裝置都能裝，最保險 |
+| `RikkaHub-Dice-v3-arm64-v8a.apk`（58 MB） | 絕大多數真機 |
+| `RikkaHub-Dice-v3-x86_64.apk`（58 MB） | 模擬器（MuMu、雷電等） |
+
+套件名為 `me.rerere.rikkahub.debug`，可以與官方版共存。需要 Android 8.0+（`minSdk 26`）。
+
+## 🎲 骰子功能
+
+在輸入框中直接擲骰子，適合跑團、角色扮演等場景。
+
+**一期 —— 擲骰子**（零資料庫改動）
+
+- 輸入框工具列新增骰子按鈕，點擊彈出「擲骰子」對話框
+- 可以立即投擲，把結果數字插入輸入框
+- 也可以插入 `{{dice:1-100}}` 佔位符，**發送時才兌現**成隨機數（訊息落庫前替換）
+- 支援 `{{dice:min-max}}`、`[dice:min-max]`、中文關鍵字「骰子」，以及 `{{dice:6}}`（等價 1~6）、`{{dice:-6}}`（等價 -6~-1）
+
+**二期 —— 骰子預設**（存在 DataStore，不動資料庫）
+
+- 對話框內可管理快捷預設（預設 D6 / D20 / D100）
+- 「存為預設」儲存目前區間；「管理」裡可以新增、刪除、恢復預設
+- 預設全域共用，重新啟動後保留
+
+**修復 —— 資料庫遷移強化**
+
+- 修掉從其他第三方魔改版（如 `rikkahub-antigravity`）升級過來的裝置啟動崩潰：
+  `IllegalStateException: Migration didn't properly handle: ConversationEntity`
+- 新增 `Migration_33_34`：清理殘留的 `ConversationEntity.dice_presets` 欄位，並補齊第三方版缺少的三張 `media_creation_*` 表
+- 從官方 3.3.0 升級**不受影響**
+
+### 備份相容性
+
+本版資料庫版本為 **v34**，與官方 3.3.0 完全一致（schema identity hash 相同）。
+
+| 操作 | 結果 |
+|:---|:---|
+| 本 fork 的骰子版之間互相覆蓋安裝，再匯入備份 | ✅ 正常 |
+| 從第三方魔改版升級到本版 | ✅ 正常 |
+| 從本版降級到第三方魔改版 | ⚠️ 不保證 |
+
+## 🤖 Vibe Coding 聲明
+
+> [!NOTE]
+> **本專案是 vibe coding 的產物** —— 程式碼主要由 AI 程式設計智能體
+> （DeepSeek Harness 驅動 `deepseek-v4.1-flash`）依據一份方案文件寫成，
+> 人類負責掌握方向並逐步確認。
+
+具體來說：
+
+- **每一處改動都可查。** 工作拆成多個小提交，分別打了 tag（`dice-impl-v1` → `dice-impl-v3`），
+  放在獨立分支上，沒有對上游歷史做過 force-push。
+- **是驗證過的，不是只生成過。** 改動通過了 `compileGithubDebugKotlin`、`spotlessCheck`、
+  完整的 `assembleGithubDebug` 建置，以及骰子邏輯的 JVM 單元測試；
+  骰子 UI 與資料庫遷移在 Android 12 模擬器（MuMu）和真機上都實際跑過。
+- **與上游相容。** 資料庫 schema 與 identity hash 和官方 3.3.0 完全一致，備份與安裝可以互通。
+- **但它仍然是一個 fork，而且 AI 寫的程式碼比手寫程式碼更值得警惕。**
+  它沒有經過上游作者審閱，可能存在「看起來合理、實際有細微錯誤」的邏輯，也不提供任何上游支援。
+  在拿它處理你在意的資料之前，請先讀 diff。
+
+如果你要的是經過審閱、受支援、官方測試過的版本，請使用 [上游 RikkaHub](https://github.com/rikkahub/rikkahub)。
 
 ## 💖 贊助商
 

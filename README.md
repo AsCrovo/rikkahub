@@ -14,6 +14,24 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
   <img src="docs/img/poster.png" alt="RikkaHub" width="800" />
 </div>
 
+> [!IMPORTANT]
+> **This is a personal fork of [RikkaHub](https://github.com/rikkahub/rikkahub).**
+> It is based on upstream **3.3.0** (`eb33917e`) and adds a **Dice** feature for conversations.
+> All upstream download links below still point to the official releases — for this fork, see
+> [Download This Fork](#-download-this-fork).
+> Upstream does not accept pull requests; this fork is not affiliated with or supported by the upstream project.
+
+## 🍴 About This Fork
+
+| | |
+|:---|:---|
+| **Base** | RikkaHub `3.3.0` (`eb33917e`) |
+| **Fork** | https://github.com/AsCrovo/rikkahub |
+| **Branch** | [`local/dice`](https://github.com/AsCrovo/rikkahub/tree/local/dice) |
+| **Release** | [`dice-impl-v3`](https://github.com/AsCrovo/rikkahub/releases/tag/dice-impl-v3) |
+| **License** | AGPL-3.0, inherited from upstream |
+| **How it was built** | Vibe coding — see the [Vibe Coding Declaration](#-vibe-coding-declaration) |
+
 ## 🚀 Download
 
 🔗 [Download from Website](https://rikka-ai.com/download) (Recommended)
@@ -22,6 +40,79 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 
 > [!WARNING]
 > There are many forked versions of RikkaHub. Issues with forks are unrelated to RikkaHub, so please use forks with caution to avoid privacy leaks or excessive permission requests.
+> **This repository is one of those forks** — please do not report its issues to upstream.
+
+## 🍴 Download This Fork
+
+Grab the APK for this fork from the [**latest release**](https://github.com/AsCrovo/rikkahub/releases/tag/dice-impl-v3):
+
+| File | Use for |
+|:---|:---|
+| `RikkaHub-Dice-v3-universal.apk` (61 MB) | Any device — safest choice |
+| `RikkaHub-Dice-v3-arm64-v8a.apk` (58 MB) | Most real phones |
+| `RikkaHub-Dice-v3-x86_64.apk` (58 MB) | Emulators (MuMu, LDPlayer, ...) |
+
+Package name is `me.rerere.rikkahub.debug`, so it installs side by side with the official build.
+Requires Android 8.0+ (`minSdk 26`).
+
+## 🎲 Dice Feature
+
+Chat with virtual dice directly in the input box — handy for tabletop role-play and similar use cases.
+
+**Stage 1 — Roll dice** (zero database changes)
+
+- A dice button in the input toolbar opens a "Roll dice" dialog
+- Roll immediately and insert the resulting number into the input box
+- Or insert a `{{dice:1-100}}` placeholder that is **resolved only when the message is sent** (replaced before the message is persisted)
+- Accepts `{{dice:min-max}}`, `[dice:min-max]`, the Chinese keyword `骰子`, one-sided forms like `{{dice:6}}` (means 1–6) and `{{dice:-6}}` (means -6–-1)
+
+**Stage 2 — Dice presets** (stored in DataStore, no database change)
+
+- Manage quick presets inside the dialog (defaults: D6 / D20 / D100)
+- "Save as preset" stores the current range; "Manage" allows adding, deleting and resetting to defaults
+- Presets are global and survive restarts
+
+**Fix — Hardened database migration**
+
+- Fixes a startup crash on devices upgraded from other third-party forks (e.g. `rikkahub-antigravity`):
+  `IllegalStateException: Migration didn't properly handle: ConversationEntity`
+- Adds `Migration_33_34`, which drops a leftover `ConversationEntity.dice_presets` column and recreates three missing `media_creation_*` tables
+- Upgrading from official 3.3.0 is **unaffected**
+
+### Backward compatibility
+
+This build uses database version **v34**, identical to official 3.3.0 (same schema identity hash).
+
+| Operation | Result |
+|:---|:---|
+| Install any dice build of this fork over another, then import a backup | ✅ Works |
+| Upgrade from a third-party fork to this build | ✅ Works |
+| Downgrade from this build to a third-party fork | ⚠️ Not supported |
+
+## 🤖 Vibe Coding Declaration
+
+> [!NOTE]
+> **This fork was produced by vibe coding** — it was largely written by an AI coding agent
+> (DeepSeek Harness driving `deepseek-v4.1-flash`) from a design document, with a human steering
+> direction and approving each step.
+
+What that means in practice:
+
+- **Every change is inspectable.** Work is split into small commits, each tagged
+  (`dice-impl-v1` → `dice-impl-v3`), on a dedicated branch. Nothing was force-pushed over upstream history.
+- **It was verified, not merely generated.** Changes passed `compileGithubDebugKotlin`,
+  `spotlessCheck`, the full `assembleGithubDebug` build, and JVM unit tests for the dice logic.
+  The dice UI and the database migration were exercised on a real Android 12 emulator
+  (MuMu) and on a physical device.
+- **It is upstream-compatible.** The database schema and identity hash are byte-identical to
+  official 3.3.0, so backups and installs interoperate.
+- **It is still a fork, and AI-written code deserves more scrutiny than hand-written code.**
+  It has not been reviewed by the upstream authors, may contain logic that looks plausible but is
+  subtly wrong, and receives no upstream support. Read the diff before trusting it with data you
+  care about.
+
+If you want the reviewed, supported, officially tested version of the app, use
+[upstream RikkaHub](https://github.com/rikkahub/rikkahub) instead.
 
 ## 💖 Sponsors
 
