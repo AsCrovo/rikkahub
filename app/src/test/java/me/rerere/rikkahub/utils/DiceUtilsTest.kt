@@ -81,8 +81,4 @@ class DiceUtilsTest {
         assertEquals("5", (resolved[0] as UIMessagePart.Text).text)
         assertEquals("{{dice:5-5}}", (resolved[1] as UIMessagePart.Reasoning).reasoning)
     }
-
-    private fun assertSame(expected: String, actual: String) {
-        assertEquals(expected, actual)
-    }
 }
