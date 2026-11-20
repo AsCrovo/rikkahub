@@ -101,6 +101,7 @@ import me.rerere.rikkahub.ui.pages.extensions.skills.SkillsPage
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspacePage
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceDetailPage
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceFileEditorPage
+import me.rerere.rikkahub.ui.pages.extensions.workspace.SshForwardPage
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceSshEditorPage
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceTerminalPage
 import me.rerere.workspace.WorkspaceStorageArea
@@ -577,6 +578,10 @@ class RouteActivity : ComponentActivity() {
                                 WorkspaceSshEditorPage(key.id)
                             }
 
+                            entry<Screen.WorkspaceSshForward> { key ->
+                                SshForwardPage(key.id)
+                            }
+
                             entry<Screen.WorkspaceFileEditor> { key ->
                                 WorkspaceFileEditorPage(
                                     id = key.id,
@@ -813,6 +818,10 @@ sealed interface Screen : NavKey {
     /** [id] 为 null 时新建 */
     @Serializable
     data class WorkspaceSshEditor(val id: String? = null) : Screen
+
+    /** SSH 工作区的端口转发规则管理 */
+    @Serializable
+    data class WorkspaceSshForward(val id: String) : Screen
 
     @Serializable
     data class WorkspaceFileEditor(val id: String, val area: String, val path: String) : Screen

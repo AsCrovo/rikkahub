@@ -10,6 +10,7 @@ import me.rerere.rikkahub.data.repository.FolderRepository
 import me.rerere.rikkahub.data.repository.GenMediaRepository
 import me.rerere.rikkahub.data.repository.MediaCreationRepository
 import me.rerere.rikkahub.data.repository.MemoryRepository
+import me.rerere.rikkahub.data.repository.SshForwardManager
 import me.rerere.rikkahub.data.repository.TranslationHistoryRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.data.skills.SkillManager
@@ -18,6 +19,7 @@ import me.rerere.workspace.RootfsInstaller
 import me.rerere.workspace.WorkspaceBindMount
 import me.rerere.workspace.WorkspaceManager
 import me.rerere.workspace.ssh.SshConnectionPool
+import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 import java.io.File
@@ -96,6 +98,10 @@ val repositoryModule = module {
     single {
         WorkspaceRepository(get(), get(), get(), get(), get())
     }
+
+    single {
+        SshForwardManager(androidContext(), get(), get())
+    } onClose { it?.close() }
 
     single {
         FilesManager(get(), get(), get())

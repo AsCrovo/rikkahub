@@ -34,7 +34,9 @@ import me.rerere.workspace.WorkspaceType
 import me.rerere.workspace.ssh.SshAuthType
 import me.rerere.workspace.ssh.SshConnectionConfig
 import me.rerere.workspace.ssh.SshConnectionPool
+import me.rerere.workspace.ssh.SshForwardRule
 import me.rerere.workspace.ssh.SshJumpHostConfig
+import me.rerere.workspace.ssh.SshLocalForwarder
 import me.rerere.workspace.ssh.SshProbeResult
 import me.rerere.workspace.ssh.SshShell
 import me.rerere.workspace.ssh.SshWorkspaceBackend
@@ -418,6 +420,46 @@ class WorkspaceRepository(
         return backend.openShell(columns, rows)
     }
 
+    /**
+     * 在 SSH 工作区上开一条本地端口转发, 阻塞到监听套接字绑定好, 不能在主线程调用。
+     *
+     * 返回的 [SshLocalForwarder] 一直占着底层连接, 直到 [SshLocalForwarder.close] 被调用,
+     * 所以连接池的空闲清理不会把正在转发的连接收走。
+     */
+    fun openSshForwarder(
+        workspace: WorkspaceEntity,
+        rule: SshForwardRule,
+        onFailure: (Throwable) -> Unit,
+    ): SshLocalForwarder {
+        val backend = backendOf(workspace) as? SshWorkspaceBackend
+            ?: error("Not an SSH workspace: ${workspace.id}")
+        return backend.openLocalForwarder(rule, onFailure)
+    }
+
+    /**
+     * 保存工作区的端口转发规则列表。
+     *
+     * 规则存在 `ssh_config` 这个 JSON 列里, 不动数据库 schema; 旧版本读到多余的键会忽略。
+     */
+    suspend fun setForwardRules(id: String, rules: List<SshForwardRule>) {
+        val workspace = dao.getById(id) ?: error("Workspace not found: $id")
+        val settings = workspace.sshSettings() ?: error("SSH workspace config is missing: $id")
+        val normalized = rules
+            .map { rule ->
+                require(rule.localPort in 0..65535) { "Invalid local port: ${rule.localPort}" }
+                require(rule.remotePort in 1..65535) { "Invalid remote port: ${rule.remotePort}" }
+                require(rule.remoteHost.isNotBlank()) { "Remote host is required" }
+                rule.copy(remoteHost = rule.remoteHost.trim())
+            }
+            .distinctBy { it.id }
+        dao.upsert(
+            workspace.copy(
+                sshConfig = JsonInstant.encodeToString(settings.copy(forwardRules = normalized)),
+                updatedAt = System.currentTimeMillis(),
+            )
+        )
+    }
+
     private fun backendOf(workspace: WorkspaceEntity): WorkspaceBackend =
         if (workspace.isSsh()) {
             val settings = workspace.sshSettings() ?: error("SSH workspace config is missing: ${workspace.id}")
@@ -477,6 +519,8 @@ class WorkspaceRepository(
             encryptedPrivateKey = credentials.privateKey,
             encryptedPassphrase = credentials.passphrase,
             jumpHost = jumpHost?.toSettings(previous?.jumpHost),
+            // 编辑表单里没有转发规则, 沿用原值, 否则改一次连接配置就把规则清空了
+            forwardRules = previous?.forwardRules.orEmpty(),
         )
     }
 

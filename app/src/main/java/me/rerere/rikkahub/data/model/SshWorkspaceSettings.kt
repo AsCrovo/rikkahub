@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.model
 
 import kotlinx.serialization.Serializable
 import me.rerere.workspace.ssh.SshAuthType
+import me.rerere.workspace.ssh.SshForwardRule
 import me.rerere.workspace.ssh.SshHostKey
 
 /**
@@ -25,6 +26,12 @@ data class SshWorkspaceSettings(
     val encryptedPassphrase: String? = null,
     /** 经跳板机连接; 为 null 表示直连, 旧数据没有这个字段 */
     val jumpHost: SshJumpHostSettings? = null,
+    /**
+     * 本地端口转发规则, 相当于一组 `ssh -L`。默认空列表, 旧数据没有这个字段照样能读。
+     *
+     * 放在 ssh_config 这个 JSON 列里而不是新建数据库列, 老版本读到多余的键会忽略, 不会崩。
+     */
+    val forwardRules: List<SshForwardRule> = emptyList(),
 )
 
 /** 跳板机的持久化配置, 凭据同样只存密文 */

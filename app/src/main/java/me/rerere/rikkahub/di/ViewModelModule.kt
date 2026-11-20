@@ -10,6 +10,7 @@ import me.rerere.rikkahub.ui.pages.extensions.PromptVM
 import me.rerere.rikkahub.ui.pages.extensions.QuickMessagesVM
 import me.rerere.rikkahub.ui.pages.extensions.skills.SkillDetailVM
 import me.rerere.rikkahub.ui.pages.extensions.skills.SkillsVM
+import me.rerere.rikkahub.ui.pages.extensions.workspace.SshForwardVM
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceDetailVM
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceSshEditorVM
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceVM
@@ -103,6 +104,13 @@ val viewModelModule = module {
         WorkspaceSshEditorVM(
             id = it.getOrNull(),
             repository = get(),
+        )
+    }
+    viewModel<SshForwardVM> {
+        SshForwardVM(
+            workspaceId = it.get(),
+            repository = get(),
+            forwardManager = get(),
         )
     }
     viewModelOf(::FavoriteVM)

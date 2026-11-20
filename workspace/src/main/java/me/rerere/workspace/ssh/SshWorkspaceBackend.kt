@@ -196,6 +196,17 @@ class SshWorkspaceBackend(
             connection.openShell(remoteCommand, columns, rows, onClose)
         }
 
+    /**
+     * 按 [rule] 开一条本地端口转发, 相当于 `ssh -L`。转发关闭前一直占用这条连接。
+     *
+     * 转发本身只需要建立 channel, 不依赖远程工作目录, 所以不在这里做 [ensureDir]。
+     * 连接掉线时 [SshLocalForwarder.close] 已经跑完, [onFailure] 只是通知持有方可以重建。
+     */
+    fun openLocalForwarder(rule: SshForwardRule, onFailure: (Throwable) -> Unit): SshLocalForwarder =
+        pool.openForwarder(id, config) { connection, onClose ->
+            SshLocalForwarder(rule, connection, onClose, onFailure)
+        }
+
     /** 文件区操作前确保远程工作目录存在, 和本地工作区自动创建目录的行为一致 */
     private fun <T> withSftp(area: WorkspaceStorageArea, retry: Boolean, block: (ChannelSftp) -> T): T =
         pool.use(id, config, retry) { connection ->

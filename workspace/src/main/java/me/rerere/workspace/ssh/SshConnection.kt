@@ -161,6 +161,23 @@ internal class SshConnection private constructor(
         return SshShell(channel, input, output, this, onClose)
     }
 
+    /**
+     * 打开一条直连 [host]:[port] 的 direct-tcpip channel, 相当于 `ssh -L` 里的一次连接。
+     *
+     * [configure] 在 channel 打开前调用, 用来把本地 socket 的两条流接上: JSch 的 channel 线程读输入流
+     * 发给远端, 远端回来的数据写进输出流。两条流都必须在 connect 之前设好, 而且不能先调
+     * [Channel.getInputStream] —— 它会把 channel 的输出流换掉, 数据就接不上了。
+     */
+    fun openStreamForwarder(host: String, port: Int, configure: (Channel) -> Unit): Channel {
+        val channel = openChannel { session.getStreamForwarder(host, port) }
+        configure(channel)
+        connectChannel(
+            step = { openChannel { channel.connect(channelTimeoutMillis) } },
+            onAbandoned = { channel.disconnect() },
+        )
+        return channel
+    }
+
     // 不等 SFTP 锁: 断开 session 会关闭所有 channel, 卡住的 SFTP 操作随之失败并释放锁
     override fun close() {
         session.disconnect()

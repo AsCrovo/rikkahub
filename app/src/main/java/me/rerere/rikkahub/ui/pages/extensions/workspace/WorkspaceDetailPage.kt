@@ -98,6 +98,7 @@ import me.rerere.hugeicons.stroke.CloudServer
 import me.rerere.hugeicons.stroke.FingerPrint
 import me.rerere.hugeicons.stroke.Folder01
 import me.rerere.hugeicons.stroke.FolderOpen
+import me.rerere.hugeicons.stroke.Network
 import me.rerere.hugeicons.stroke.PencilEdit01
 import me.rerere.hugeicons.stroke.Refresh01
 import me.rerere.hugeicons.stroke.Route01
@@ -223,6 +224,14 @@ fun WorkspaceDetailPage(id: String) {
                     if (state.workspace?.supportsTerminal() == true) {
                         IconButton(onClick = { navController.navigate(Screen.WorkspaceTerminal(id)) }) {
                             Icon(HugeIcons.ComputerTerminal01, contentDescription = null)
+                        }
+                    }
+                    if (state.workspace?.isSsh() == true) {
+                        IconButton(onClick = { navController.navigate(Screen.WorkspaceSshForward(id)) }) {
+                            Icon(
+                                HugeIcons.Network,
+                                contentDescription = stringResource(R.string.ssh_forward_title),
+                            )
                         }
                     }
                 },

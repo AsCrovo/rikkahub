@@ -127,6 +127,35 @@ class SshConnectionPool(
         }
     }
 
+    /**
+     * 在 [id] 对应的连接上开一条本地端口转发, 转发关闭前一直占用这条连接。
+     * 只在 channel 没打开 (请求尚未发出) 时重连重试一次, 规则与 [openShell] 相同。
+     */
+    internal fun openForwarder(
+        id: String,
+        config: SshConnectionConfig,
+        open: (SshConnection, onClose: () -> Unit) -> SshLocalForwarder,
+    ): SshLocalForwarder {
+        val pooled = acquire(id, config)
+        return try {
+            open(pooled.connection, pooled::release)
+        } catch (e: Exception) {
+            pooled.release()
+            if (e.isInterruption()) throw e
+            val channelFailed = e is SshChannelOpenException
+            if (pooled.connection.isConnected && !channelFailed) throw e
+            evict(id, pooled)
+            if (!channelFailed) throw e
+            val retried = acquire(id, config)
+            try {
+                open(retried.connection, retried::release)
+            } catch (retryError: Exception) {
+                retried.release()
+                throw retryError
+            }
+        }
+    }
+
     /** 连接池里 [id] 是否有可用连接, 供测试观察空闲断开 */
     internal fun isConnected(id: String): Boolean = connections[id]?.connection?.isConnected == true
 
