@@ -16,7 +16,8 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 
 > [!IMPORTANT]
 > **This is a personal fork of [RikkaHub](https://github.com/rikkahub/rikkahub).**
-> It is based on upstream **3.3.0** (`eb33917e`) and adds a **Dice** feature for conversations.
+> It is based on upstream **3.3.1** (`2435dbdf`) and adds a **Dice** feature for conversations
+> plus **SSH local port forwarding** for workspaces.
 > All upstream download links below still point to the official releases — for this fork, see
 > [Download This Fork](#-download-this-fork).
 > Upstream does not accept pull requests; this fork is not affiliated with or supported by the upstream project.
@@ -25,10 +26,10 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 
 | | |
 |:---|:---|
-| **Base** | RikkaHub `3.3.0` (`eb33917e`) |
+| **Base** | RikkaHub `3.3.1` (`2435dbdf`) |
 | **Fork** | https://github.com/AsCrovo/rikkahub |
 | **Branch** | [`local/dice`](https://github.com/AsCrovo/rikkahub/tree/local/dice) |
-| **Release** | [`dice-impl-v3`](https://github.com/AsCrovo/rikkahub/releases/tag/dice-impl-v3) |
+| **Release** | [`local-v4`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v4) |
 | **License** | AGPL-3.0, inherited from upstream |
 | **How it was built** | Vibe coding — see the [Vibe Coding Declaration](#-vibe-coding-declaration) |
 
@@ -44,13 +45,13 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 
 ## 🍴 Download This Fork
 
-Grab the APK for this fork from the [**latest release**](https://github.com/AsCrovo/rikkahub/releases/tag/dice-impl-v3):
+Grab the APK for this fork from the [**latest release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v4):
 
 | File | Use for |
 |:---|:---|
-| `RikkaHub-Dice-v3-universal.apk` (61 MB) | Any device — safest choice |
-| `RikkaHub-Dice-v3-arm64-v8a.apk` (58 MB) | Most real phones |
-| `RikkaHub-Dice-v3-x86_64.apk` (58 MB) | Emulators (MuMu, LDPlayer, ...) |
+| `RikkaHub-Local-v4-universal.apk` (61 MB) | Any device — safest choice |
+| `RikkaHub-Local-v4-arm64-v8a.apk` (58 MB) | Most real phones |
+| `RikkaHub-Local-v4-x86_64.apk` (58 MB) | Emulators (MuMu, LDPlayer, ...) |
 
 Package name is `me.rerere.rikkahub.debug`, so it installs side by side with the official build.
 Requires Android 8.0+ (`minSdk 26`).
@@ -77,17 +78,33 @@ Chat with virtual dice directly in the input box — handy for tabletop role-pla
 - Fixes a startup crash on devices upgraded from other third-party forks (e.g. `rikkahub-antigravity`):
   `IllegalStateException: Migration didn't properly handle: ConversationEntity`
 - Adds `Migration_33_34`, which drops a leftover `ConversationEntity.dice_presets` column and recreates three missing `media_creation_*` tables
-- Upgrading from official 3.3.0 is **unaffected**
+- Upgrading from official 3.3.0 or 3.3.1 is **unaffected**
 
 ### Backward compatibility
 
-This build uses database version **v34**, identical to official 3.3.0 (same schema identity hash).
+This build uses database version **v34**, identical to official 3.3.1 (same schema identity hash).
 
 | Operation | Result |
 |:---|:---|
-| Install any dice build of this fork over another, then import a backup | ✅ Works |
+| Install any local build of this fork over another, then import a backup | ✅ Works |
 | Upgrade from a third-party fork to this build | ✅ Works |
 | Downgrade from this build to a third-party fork | ⚠️ Not supported |
+
+## 🔌 SSH Port Forwarding
+
+Turns the app into a lightweight `ssh -L` client, so a model provider that only listens on a
+remote machine can be reached as `http://127.0.0.1:<port>` without running ConnectBot alongside.
+
+**Rules live on an SSH workspace** — they reuse that workspace's host, credentials, host-key
+verification and jump host. Create an SSH workspace first (remote directory can just be `/`),
+then tap the network icon in the workspace detail toolbar.
+
+- Each rule maps `local port → remote host:remote port`; toggle it on the rule card
+- Bind to loopback only (default) or to all interfaces
+- Optional auto-start reopens the tunnel when the app launches
+- Rules are stored inside the workspace's `ssh_config` JSON — **no database schema change**
+- A foreground service keeps tunnels alive in the background, with exponential-backoff
+  auto-reconnect (3 s → 30 s) when the SSH connection drops
 
 ## 🤖 Vibe Coding Declaration
 
@@ -99,13 +116,14 @@ This build uses database version **v34**, identical to official 3.3.0 (same sche
 What that means in practice:
 
 - **Every change is inspectable.** Work is split into small commits, each tagged
-  (`dice-impl-v1` → `dice-impl-v3`), on a dedicated branch. Nothing was force-pushed over upstream history.
+  (`dice-impl-v1` → `ssh-forward-v1`), on a dedicated branch. Nothing was force-pushed over upstream history.
 - **It was verified, not merely generated.** Changes passed `compileGithubDebugKotlin`,
-  `spotlessCheck`, the full `assembleGithubDebug` build, and JVM unit tests for the dice logic.
-  The dice UI and the database migration were exercised on a real Android 12 emulator
+  `spotlessCheck`, the full `assembleGithubDebug` build, and JVM unit tests for the dice logic
+  and the SSH forwarding stack. The dice UI, the database migration and the port-forwarding
+  tunnel (including background keep-alive) were exercised on a real Android 12 emulator
   (MuMu) and on a physical device.
 - **It is upstream-compatible.** The database schema and identity hash are byte-identical to
-  official 3.3.0, so backups and installs interoperate.
+  official 3.3.1, so backups and installs interoperate.
 - **It is still a fork, and AI-written code deserves more scrutiny than hand-written code.**
   It has not been reviewed by the upstream authors, may contain logic that looks plausible but is
   subtly wrong, and receives no upstream support. Read the diff before trusting it with data you

@@ -16,7 +16,7 @@
 
 > [!IMPORTANT]
 > **这是 [RikkaHub](https://github.com/rikkahub/rikkahub) 的个人 fork（魔改版）。**
-> 基于上游 **3.3.0**（`eb33917e`），额外实现了对话「投骰子」功能。
+> 基于上游 **3.3.1**（`2435dbdf`），额外实现了对话「投骰子」功能与 SSH 本地端口转发。
 > 下方的官方下载链接仍然指向官方发布，本 fork 的下载见 [下载本 fork](#-下载本-fork)。
 > 上游不接受 Pull Request，本 fork 与上游项目没有隶属关系，也不受其支持。
 
@@ -24,10 +24,10 @@
 
 | | |
 |:---|:---|
-| **基线** | RikkaHub `3.3.0`（`eb33917e`） |
+| **基线** | RikkaHub `3.3.1`（`2435dbdf`） |
 | **仓库** | https://github.com/AsCrovo/rikkahub |
 | **分支** | [`local/dice`](https://github.com/AsCrovo/rikkahub/tree/local/dice) |
-| **发布** | [`dice-impl-v3`](https://github.com/AsCrovo/rikkahub/releases/tag/dice-impl-v3) |
+| **发布** | [`local-v4`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v4) |
 | **许可证** | AGPL-3.0，继承自上游 |
 | **实现方式** | Vibe coding —— 见 [Vibe Coding 声明](#-vibe-coding-声明) |
 
@@ -43,13 +43,13 @@
 
 ## 🍴 下载本 fork
 
-到 [**最新 Release**](https://github.com/AsCrovo/rikkahub/releases/tag/dice-impl-v3) 下载 APK：
+到 [**最新 Release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v4) 下载 APK：
 
 | 文件 | 适用场景 |
 |:---|:---|
-| `RikkaHub-Dice-v3-universal.apk`（61 MB） | 通用包，任何设备都能装，最保险 |
-| `RikkaHub-Dice-v3-arm64-v8a.apk`（58 MB） | 绝大多数真机 |
-| `RikkaHub-Dice-v3-x86_64.apk`（58 MB） | 模拟器（MuMu、雷电等） |
+| `RikkaHub-Local-v4-universal.apk`（61 MB） | 通用包，任何设备都能装，最保险 |
+| `RikkaHub-Local-v4-arm64-v8a.apk`（58 MB） | 绝大多数真机 |
+| `RikkaHub-Local-v4-x86_64.apk`（58 MB） | 模拟器（MuMu、雷电等） |
 
 包名为 `me.rerere.rikkahub.debug`，可以与官方版共存。需要 Android 8.0+（`minSdk 26`）。
 
@@ -75,17 +75,31 @@
 - 修掉从其他第三方魔改版（如 `rikkahub-antigravity`）升级过来的设备启动崩溃：
   `IllegalStateException: Migration didn't properly handle: ConversationEntity`
 - 新增 `Migration_33_34`：清理残留的 `ConversationEntity.dice_presets` 列，并补齐第三方版缺失的三张 `media_creation_*` 表
-- 从官方 3.3.0 升级**不受影响**
+- 从官方 3.3.0 / 3.3.1 升级**不受影响**
 
 ### 备份兼容性
 
-本版数据库版本为 **v34**，与官方 3.3.0 完全一致（schema identity hash 相同）。
+本版数据库版本为 **v34**，与官方 3.3.1 完全一致（schema identity hash 相同）。
 
 | 操作 | 结果 |
 |:---|:---|
-| 本 fork 的骰子版之间互相覆盖安装，再导入备份 | ✅ 正常 |
+| 本 fork 的本地版之间互相覆盖安装，再导入备份 | ✅ 正常 |
 | 从第三方魔改版升级到本版 | ✅ 正常 |
 | 从本版降级到第三方魔改版 | ⚠️ 不保证 |
+
+## 🔌 SSH 端口转发
+
+把 App 当成轻量 `ssh -L` 客户端用，让只监听在远端机器上的模型服务可以直接用
+`http://127.0.0.1:<端口>` 访问，不用再同时开 ConnectBot。
+
+**转发规则挂在 SSH 工作区上** —— 复用该工作区的主机、凭据、主机密钥校验和跳板机。
+先建一个 SSH 工作区（远程目录填 `/` 即可），再点工作区详情页工具栏里的网络图标。
+
+- 每条规则映射 `本地端口 → 远端主机:远端端口`，在卡片上开关启停
+- 可只绑定本机回环（默认）或所有网卡
+- 可选「自动启动」，App 启动时自动重开隧道
+- 规则存在工作区的 `ssh_config` JSON 里 —— **不动数据库 schema**
+- 前台服务保活，SSH 连接断开时按指数退避自动重连（3 秒 → 30 秒）
 
 ## 🤖 Vibe Coding 声明
 
@@ -96,12 +110,12 @@
 
 具体来说：
 
-- **每一处改动都可查。** 工作拆成多个小提交，分别打了 tag（`dice-impl-v1` → `dice-impl-v3`），
+- **每一处改动都可查。** 工作拆成多个小提交，分别打了 tag（`dice-impl-v1` → `ssh-forward-v1`），
   放在独立分支上，没有对上游历史做过 force-push。
 - **是验证过的，不是只生成过。** 改动通过了 `compileGithubDebugKotlin`、`spotlessCheck`、
-  完整的 `assembleGithubDebug` 构建，以及骰子逻辑的 JVM 单元测试；
-  骰子 UI 与数据库迁移在 Android 12 模拟器（MuMu）和真机上都实际跑过。
-- **与上游兼容。** 数据库 schema 与 identity hash 和官方 3.3.0 完全一致，备份与安装可以互通。
+  完整的 `assembleGithubDebug` 构建，以及骰子逻辑与 SSH 转发栈的 JVM 单元测试；
+  骰子 UI、数据库迁移和端口转发隧道（含后台保活）在 Android 12 模拟器（MuMu）和真机上都实际跑过。
+- **与上游兼容。** 数据库 schema 与 identity hash 和官方 3.3.1 完全一致，备份与安装可以互通。
 - **但它仍然是一个 fork，而且 AI 写的代码比手写代码更值得警惕。**
   它没有经过上游作者审阅，可能存在「看起来合理、实际有细微错误」的逻辑，也不提供任何上游支持。
   在拿它处理你在意的数据之前，请先读 diff。
