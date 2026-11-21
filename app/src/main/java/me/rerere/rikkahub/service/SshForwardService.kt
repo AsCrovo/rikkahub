@@ -41,7 +41,10 @@ class SshForwardService : Service() {
 
     companion object {
         const val ACTION_SYNC = "me.rerere.rikkahub.action.SSH_FORWARD_SYNC"
-        const val NOTIFICATION_ID = 2002
+
+        // 与 ChatGenerationForegroundService 的 2002 分开: 两条常驻通知若共用 ID 会互相覆盖,
+        // 一方停掉时可能把另一方还在用的通知一起取消。
+        const val NOTIFICATION_ID = 2006
 
         /** 转发状态变了就调用: 有转发就拉起服务, 全停了就让它自己退出 */
         fun sync(context: Context) {

@@ -285,7 +285,7 @@ class ChatService(
 
         return appScope.launch(start = CoroutineStart.LAZY) {
             val generationId = Uuid.random()
-            val foregroundStarted = ChatGenerationForegroundService.acquire(
+            ChatGenerationForegroundService.acquire(
                 context = context,
                 generationId = generationId,
                 conversationId = conversationId,
@@ -294,9 +294,9 @@ class ChatService(
             try {
                 block()
             } finally {
-                if (foregroundStarted) {
-                    ChatGenerationForegroundService.release(context, generationId)
-                }
+                // 无条件 release: 登记簿里的条目必须清掉, 否则前台服务不会退出、
+                // 常驻通知会一直挂在通知栏上。重复 release 是幂等的。
+                ChatGenerationForegroundService.release(context, generationId)
             }
         }
     }

@@ -57,6 +57,10 @@ class ChatNotificationManager(
                 }
             )
         }
+        // 进程刚起来时不可能有正在进行的生成, 通知栏上若还挂着「正在生成回复…」,
+        // 一定是上一次进程被系统/用户杀掉时留下的无主通知 (它是普通 ongoing 通知,
+        // 不是前台服务持有的, 进程一死就再没有代码会去取消它)。这里顺手清掉。
+        context.cancelNotification(ChatGenerationForegroundService.NOTIFICATION_ID)
         appScope.launch(Dispatchers.Default) {
             eventBus.events.collect { event ->
                 when (event) {
@@ -64,6 +68,16 @@ class ChatNotificationManager(
                     is AppEvent.ChatGenerationEnded -> handleGenerationEnded(event)
                     else -> {}
                 }
+            }
+        }
+        // 兜底: ChatGenerationEnded 走的是 AppEventBus.tryEmit, 缓冲区满时会被丢弃
+        // (ChatService 的两个 catch 分支就是 tryEmit), 那时这条 Live Update 通知就没人取消了。
+        // 生成登记簿是同步更新的, 以它为准: 一条生成都不剩就把残留通知收掉。
+        appScope.launch(Dispatchers.Default) {
+            ChatGenerationTracker.generations.collect { generations ->
+                if (generations.isNotEmpty()) return@collect
+                liveUpdateLastSentAt.clear()
+                context.cancelNotification(ChatGenerationForegroundService.NOTIFICATION_ID)
             }
         }
     }
