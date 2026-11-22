@@ -27,7 +27,7 @@
 | **基线** | RikkaHub `3.3.1`（`2435dbdf`） |
 | **仓库** | https://github.com/AsCrovo/rikkahub |
 | **分支** | [`local/dice`](https://github.com/AsCrovo/rikkahub/tree/local/dice) |
-| **发布** | [`local-v4`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v4) |
+| **发布** | [`local-v5`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v5) |
 | **许可证** | AGPL-3.0，继承自上游 |
 | **实现方式** | Vibe coding —— 见 [Vibe Coding 声明](#-vibe-coding-声明) |
 
@@ -43,13 +43,13 @@
 
 ## 🍴 下载本 fork
 
-到 [**最新 Release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v4) 下载 APK：
+到 [**最新 Release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v5) 下载 APK：
 
 | 文件 | 适用场景 |
 |:---|:---|
-| `RikkaHub-Local-v4-universal.apk`（61 MB） | 通用包，任何设备都能装，最保险 |
-| `RikkaHub-Local-v4-arm64-v8a.apk`（58 MB） | 绝大多数真机 |
-| `RikkaHub-Local-v4-x86_64.apk`（58 MB） | 模拟器（MuMu、雷电等） |
+| `RikkaHub-Local-v5-universal.apk`（61.5 MB） | 通用包，任何设备都能装，最保险 |
+| `RikkaHub-Local-v5-arm64-v8a.apk`（58.6 MB） | 绝大多数真机 |
+| `RikkaHub-Local-v5-x86_64.apk`（58.6 MB） | 模拟器（MuMu、雷电等） |
 
 包名为 `me.rerere.rikkahub.debug`，可以与官方版共存。需要 Android 8.0+（`minSdk 26`）。
 
@@ -101,6 +101,23 @@
 - 规则存在工作区的 `ssh_config` JSON 里 —— **不动数据库 schema**
 - 前台服务保活，SSH 连接断开时按指数退避自动重连（3 秒 → 30 秒）
 
+## 🔔 通知修复
+
+**「正在生成回复…」常驻通知不消失**
+
+这个 bug 来自官方代码，不是魔改引入的：
+
+- 生成结束时通过 `context.startService()` 发 release 意图，但应用在后台时 Android 8+ 会拒绝后台服务启动
+- 该异常被 `runCatching` 静默吞掉，服务里的 `activeGenerations` 登记表永远清不空
+- `stopSelf()` 不执行，`setOngoing(true)` 的通知就一直挂在通知栏上
+
+修法是换掉这套跨进程的 intent 往返：
+
+- 新增进程内登记簿 `ChatGenerationTracker`，前台服务的存活由它同步决定
+- `acquire` 先登记再拉起服务，失败回滚；`release` 先清登记，再做 best-effort 通知
+- `ChatNotificationManager` 启动时清掉无主通知，并订阅登记簿兜底取消
+- 顺带修掉 `SshForwardService` 与前台生成通知共用 ID 2002 的撞号问题
+
 ## 🤖 Vibe Coding 声明
 
 > [!NOTE]
@@ -110,11 +127,11 @@
 
 具体来说：
 
-- **每一处改动都可查。** 工作拆成多个小提交，分别打了 tag（`dice-impl-v1` → `ssh-forward-v1`），
+- **每一处改动都可查。** 工作拆成多个小提交，分别打了 tag（`dice-impl-v1` → `local-v5`），
   放在独立分支上，没有对上游历史做过 force-push。
 - **是验证过的，不是只生成过。** 改动通过了 `compileGithubDebugKotlin`、`spotlessCheck`、
   完整的 `assembleGithubDebug` 构建，以及骰子逻辑与 SSH 转发栈的 JVM 单元测试；
-  骰子 UI、数据库迁移和端口转发隧道（含后台保活）在 Android 12 模拟器（MuMu）和真机上都实际跑过。
+  骰子 UI、数据库迁移、端口转发隧道（含后台保活）和通知生命周期在 Android 12 模拟器（MuMu）上都实际跑过。
 - **与上游兼容。** 数据库 schema 与 identity hash 和官方 3.3.1 完全一致，备份与安装可以互通。
 - **但它仍然是一个 fork，而且 AI 写的代码比手写代码更值得警惕。**
   它没有经过上游作者审阅，可能存在「看起来合理、实际有细微错误」的逻辑，也不提供任何上游支持。

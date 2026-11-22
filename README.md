@@ -29,7 +29,7 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 | **Base** | RikkaHub `3.3.1` (`2435dbdf`) |
 | **Fork** | https://github.com/AsCrovo/rikkahub |
 | **Branch** | [`local/dice`](https://github.com/AsCrovo/rikkahub/tree/local/dice) |
-| **Release** | [`local-v4`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v4) |
+| **Release** | [`local-v5`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v5) |
 | **License** | AGPL-3.0, inherited from upstream |
 | **How it was built** | Vibe coding — see the [Vibe Coding Declaration](#-vibe-coding-declaration) |
 
@@ -45,13 +45,13 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 
 ## 🍴 Download This Fork
 
-Grab the APK for this fork from the [**latest release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v4):
+Grab the APK for this fork from the [**latest release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v5):
 
 | File | Use for |
 |:---|:---|
-| `RikkaHub-Local-v4-universal.apk` (61 MB) | Any device — safest choice |
-| `RikkaHub-Local-v4-arm64-v8a.apk` (58 MB) | Most real phones |
-| `RikkaHub-Local-v4-x86_64.apk` (58 MB) | Emulators (MuMu, LDPlayer, ...) |
+| `RikkaHub-Local-v5-universal.apk` (61.5 MB) | Any device — safest choice |
+| `RikkaHub-Local-v5-arm64-v8a.apk` (58.6 MB) | Most real phones |
+| `RikkaHub-Local-v5-x86_64.apk` (58.6 MB) | Emulators (MuMu, LDPlayer, ...) |
 
 Package name is `me.rerere.rikkahub.debug`, so it installs side by side with the official build.
 Requires Android 8.0+ (`minSdk 26`).
@@ -106,6 +106,29 @@ then tap the network icon in the workspace detail toolbar.
 - A foreground service keeps tunnels alive in the background, with exponential-backoff
   auto-reconnect (3 s → 30 s) when the SSH connection drops
 
+## 🔔 Notification Fix
+
+**The "generating reply…" ongoing notification never went away**
+
+That bug comes from the upstream code, not from this fork:
+
+- When a generation finished it sent the release intent through `context.startService()`, but
+  Android 8+ rejects starting a background service while the app is in the background
+- The exception was swallowed silently by `runCatching`, so the service's `activeGenerations`
+  registry was never emptied
+- `stopSelf()` never ran, and the `setOngoing(true)` notification stayed pinned to the shade
+
+The fix replaces that cross-process intent round-trip:
+
+- A new in-process registry, `ChatGenerationTracker`, is now the single source of truth for
+  whether the foreground service should be alive
+- `acquire` registers first and then starts the service, rolling back on failure; `release`
+  clears the registry first and then does a best-effort service kick
+- `ChatNotificationManager` clears orphaned notifications at startup and subscribes to the
+  registry as a safety net
+- Also fixes a notification-ID collision between `SshForwardService` and the foreground
+  generation notification (both used 2002)
+
 ## 🤖 Vibe Coding Declaration
 
 > [!NOTE]
@@ -116,12 +139,12 @@ then tap the network icon in the workspace detail toolbar.
 What that means in practice:
 
 - **Every change is inspectable.** Work is split into small commits, each tagged
-  (`dice-impl-v1` → `ssh-forward-v1`), on a dedicated branch. Nothing was force-pushed over upstream history.
+  (`dice-impl-v1` → `local-v5`), on a dedicated branch. Nothing was force-pushed over upstream history.
 - **It was verified, not merely generated.** Changes passed `compileGithubDebugKotlin`,
   `spotlessCheck`, the full `assembleGithubDebug` build, and JVM unit tests for the dice logic
-  and the SSH forwarding stack. The dice UI, the database migration and the port-forwarding
-  tunnel (including background keep-alive) were exercised on a real Android 12 emulator
-  (MuMu) and on a physical device.
+  and the SSH forwarding stack. The dice UI, the database migration, the port-forwarding
+  tunnel (including background keep-alive) and the notification lifecycle were exercised on a
+  real Android 12 emulator (MuMu) and on a physical device.
 - **It is upstream-compatible.** The database schema and identity hash are byte-identical to
   official 3.3.1, so backups and installs interoperate.
 - **It is still a fork, and AI-written code deserves more scrutiny than hand-written code.**
