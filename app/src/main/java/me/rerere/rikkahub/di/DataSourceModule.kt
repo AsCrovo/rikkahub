@@ -39,17 +39,23 @@ import me.rerere.rikkahub.data.remote.SponsorAPI
 import me.rerere.rikkahub.data.sync.BackupManager
 import me.rerere.rikkahub.data.sync.S3Sync
 import me.rerere.rikkahub.data.sync.webdav.WebDavSync
+import me.rerere.rikkahub.data.tavern.TavernScriptBridgeServer
+import me.rerere.rikkahub.data.tavern.TavernScriptRepository
+import me.rerere.rikkahub.data.tavern.TavernScriptRuntime
 import me.rerere.rikkahub.service.memoryDreamKeepAlive
 import me.rerere.search.SearchService
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+
+const val DIRECT_OKHTTP_CLIENT = "directOkHttpClient"
 
 val dataSourceModule = module {
     single {
@@ -167,7 +173,8 @@ val dataSourceModule = module {
         ConversationMetaGenerator(context = get(), providerManager = get(), usageRecorder = get())
     }
 
-    single<OkHttpClient> {
+    // 不经过酒馆脚本的直连客户端：桥接服务的 /upstream 只用它，避免拦截器递归
+    single<OkHttpClient>(named(DIRECT_OKHTTP_CLIENT)) {
         val settingsStore: SettingsStore = get()
         val acceptLang = AcceptLanguageBuilder.fromAndroid(get())
             .build()
@@ -232,7 +239,33 @@ val dataSourceModule = module {
                 }
             }
             .addNetworkInterceptor(RequestLoggingInterceptor())
-            .addInterceptor(AIRequestInterceptor())
+            .build()
+        client
+    }
+
+    single {
+        TavernScriptRepository(
+            context = get(),
+            settingsStore = get(),
+        )
+    }
+
+    // 进程启动即创建并监听设置，脚本启用时后台常驻宿主（不依赖业务是否用到默认网络客户端）
+    single(createdAtStart = true) {
+        TavernScriptRuntime(
+            context = get(),
+            settingsStore = get(),
+            repository = get(),
+            directOkHttpClient = get(named(DIRECT_OKHTTP_CLIENT)),
+            appScope = get(),
+        )
+    }
+
+    // 供 ProviderManager 等业务使用的默认客户端：在直连配置上追加酒馆脚本拦截器
+    single<OkHttpClient> {
+        val direct: OkHttpClient = get(named(DIRECT_OKHTTP_CLIENT))
+        val client = direct.newBuilder()
+            .addInterceptor(AIRequestInterceptor(tavernScriptRuntime = get()))
             .addInterceptor(HttpLoggingInterceptor().apply {
                 redactHeader("Proxy-Authorization")
                 level = HttpLoggingInterceptor.Level.HEADERS

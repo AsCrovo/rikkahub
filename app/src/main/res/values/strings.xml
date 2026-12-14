@@ -1978,4 +1978,38 @@
   <string name="quick_start_card_desc">RikkaHub needs a model provider to chat. Follow the quick start to set up a provider and default model, or migrate your chat history from DeepSeek.</string>
   <string name="setting_page_quick_start">Quick Start</string>
   <string name="setting_page_quick_start_desc">Set up providers and models step by step, or migrate from DeepSeek</string>
+
+  <!-- 酒馆脚本 -->
+  <string name="extensions_page_tavern_scripts">Tavern Scripts</string>
+  <string name="extensions_page_tavern_scripts_desc">Import and run TavernHelper scripts</string>
+  <string name="tavern_scripts_page_section_engine">Script Engine</string>
+  <string name="tavern_scripts_page_engine_enabled_title">Enable script host</string>
+  <string name="tavern_scripts_page_engine_enabled_desc">Run enabled scripts in the background and route LLM requests through them</string>
+  <string name="tavern_scripts_page_state_disabled">Not running</string>
+  <string name="tavern_scripts_page_state_starting">Starting…</string>
+  <string name="tavern_scripts_page_state_ready">Ready · hooked · port %1$d</string>
+  <string name="tavern_scripts_page_state_ready_unhooked">Ready · not hooked · port %1$d</string>
+  <string name="tavern_scripts_page_state_error">Error: %1$s</string>
+  <string name="tavern_scripts_page_import_json">Import .json</string>
+  <string name="tavern_scripts_page_import_js">Import .js</string>
+  <string name="tavern_scripts_page_open_panel">Control Panel</string>
+  <string name="tavern_scripts_page_reload">Reload Engine</string>
+  <string name="tavern_scripts_page_section_scripts">Installed Scripts</string>
+  <string name="tavern_scripts_page_empty_title">No scripts yet</string>
+  <string name="tavern_scripts_page_empty_hint">Tap “Import .json” to pick a TavernHelper script (e.g. V13.0.json) or “Import .js” for raw JavaScript files.</string>
+  <string name="tavern_scripts_page_delete_title">Delete script</string>
+  <string name="tavern_scripts_page_delete_message">Delete “%1$s”? Its script file will be removed as well.</string>
+  <string name="tavern_scripts_page_import_success">Imported %1$d script(s)</string>
+  <string name="tavern_scripts_page_import_failed">Import failed: %1$s</string>
+  <string name="tavern_scripts_page_size">%1$s</string>
+  <string name="tavern_scripts_page_no_enabled_scripts">Script host is enabled but no script is turned on yet.</string>
+  <string name="tavern_scripts_page_untitled_script">Untitled script</string>
+  <string name="tavern_panel_page_title">Script Panel</string>
+  <string name="tavern_panel_page_reload">Reload</string>
+  <string name="tavern_panel_page_console">Console Logs</string>
+  <string name="tavern_panel_page_manage">Manage Scripts</string>
+  <string name="tavern_panel_page_console_empty">No console output yet</string>
+  <string name="tavern_panel_page_console_clear">Clear</string>
+  <string name="tavern_panel_page_not_ready">Script host is not running. Enable it and import a script first.</string>
+  <string name="chat_input_tavern_panel_title">Script Panel</string>
 </resources>

@@ -180,6 +180,10 @@ internal val SETTINGS_FIELDS: List<SettingsField<*, *>> = with(SettingsStore) {
 
         // 赞助提醒
         plain(SPONSOR_ALERT_DISMISSED_AT, Settings::sponsorAlertDismissedAt) { copy(sponsorAlertDismissedAt = it) },
+
+        // 酒馆脚本（TavernHelper）
+        plain(TAVERN_SCRIPTS_ENABLED, Settings::tavernScriptsEnabled) { copy(tavernScriptsEnabled = it) },
+        json(TAVERN_SCRIPTS, Settings::tavernScripts) { copy(tavernScripts = it) },
     )
 }
 

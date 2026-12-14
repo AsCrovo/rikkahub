@@ -93,6 +93,7 @@ import me.rerere.hugeicons.stroke.ArrowUp02
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.hugeicons.stroke.Dices
+import me.rerere.hugeicons.stroke.FileScript
 import me.rerere.hugeicons.stroke.Fullscreen
 import me.rerere.hugeicons.stroke.Zap
 import me.rerere.rikkahub.R
@@ -153,6 +154,8 @@ fun ChatInput(
     // 掷骰子弹窗的快捷预设，存在设置里，不进会话数据库
     dicePresets: List<DicePreset> = DEFAULT_DICE_PRESETS,
     onUpdateDicePresets: ((List<DicePreset>) -> Unit)? = null,
+    // 酒馆脚本快捷入口：已导入脚本时才显示
+    onOpenTavernPanel: (() -> Unit)? = null,
 ) {
     val toaster = LocalToaster.current
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -361,6 +364,22 @@ fun ChatInput(
                                 imageVector = HugeIcons.Dices,
                                 contentDescription = stringResource(R.string.chat_input_dice_title)
                             )
+                        }
+
+                        if (settings.tavernScripts.isNotEmpty() && onOpenTavernPanel != null) {
+                            ActionIconButton(
+                                onClick = onOpenTavernPanel,
+                            ) {
+                                Icon(
+                                    imageVector = HugeIcons.FileScript,
+                                    contentDescription = stringResource(R.string.chat_input_tavern_panel_title),
+                                    tint = if (settings.tavernScriptsEnabled) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
                         }
 
                         if (!voiceState.isActive && (asrState.isAvailable || asrState.isRecording)) {
