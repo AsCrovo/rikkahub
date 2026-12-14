@@ -76,7 +76,9 @@ class TavernScriptBridgeServer(
         private set
 
     private val interceptedRequests = ConcurrentHashMap<String, BridgeInterceptedRequest>()
-    private val activeUpstreamCalls = ConcurrentHashMap<String, okhttp3.Call>()
+
+    // 同一 reqId 可能对应多个并发上游调用（V13 重试/续接/副 API 复用 reqId），逐个记录避免覆盖
+    private val activeUpstreamCalls = ConcurrentHashMap<String, MutableSet<okhttp3.Call>>()
 
     /** WebView 侧上报的就绪状态，供运行时读取。 */
     @Volatile
@@ -102,7 +104,10 @@ class TavernScriptBridgeServer(
     }
 
     fun abortUpstream(reqId: String) {
-        activeUpstreamCalls.remove(reqId)?.cancel()
+        activeUpstreamCalls.computeIfPresent(reqId) { _, calls ->
+            calls.toList().forEach { call -> runCatching { call.cancel() } }
+            null
+        }
     }
 
     /**
@@ -137,7 +142,9 @@ class TavernScriptBridgeServer(
     }
 
     fun stop() {
-        activeUpstreamCalls.values.forEach { runCatching { it.cancel() } }
+        activeUpstreamCalls.values.forEach { calls ->
+            calls.toList().forEach { call -> runCatching { call.cancel() } }
+        }
         activeUpstreamCalls.clear()
         interceptedRequests.clear()
         runCatching { server?.stop(500, 1000) }
@@ -253,7 +260,11 @@ class TavernScriptBridgeServer(
         }
         val request = requestBuilder.build()
         val upstreamCall = directOkHttpClient.newCall(request)
-        if (reqId.isNotEmpty()) activeUpstreamCalls[reqId] = upstreamCall
+        if (reqId.isNotEmpty()) {
+            activeUpstreamCalls.compute(reqId) { _, calls ->
+                (calls ?: ConcurrentHashMap.newKeySet()).apply { add(upstreamCall) }
+            }
+        }
         // 客户端断开/请求协程被取消时立即取消上游 OkHttp 调用
         val completionHandle = currentCoroutineContext().job.invokeOnCompletion { cause ->
             if (cause != null) runCatching { upstreamCall.cancel() }
@@ -304,7 +315,12 @@ class TavernScriptBridgeServer(
             }
         } finally {
             completionHandle.dispose()
-            if (reqId.isNotEmpty()) activeUpstreamCalls.remove(reqId, upstreamCall)
+            if (reqId.isNotEmpty()) {
+                activeUpstreamCalls.computeIfPresent(reqId) { _, calls ->
+                    calls.remove(upstreamCall)
+                    if (calls.isEmpty()) null else calls
+                }
+            }
             runCatching { response?.close() }
         }
     }
@@ -454,7 +470,7 @@ class TavernScriptBridgeServer(
                 var method = 'GET';
                 var headers = null;
                 var body = null;
-                var signal = init && init.signal ? init.signal : null;
+                var signal = null;
                 if (typeof input === 'string') {
                   url = input;
                 } else if (input && typeof input === 'object') {
@@ -469,6 +485,8 @@ class TavernScriptBridgeServer(
                   if (init.headers) headers = init.headers;
                   if (init.body != null) body = init.body;
                 }
+                // Fetch 规范：init.signal 优先于 Request.signal
+                if (init && init.signal) signal = init.signal;
                 var reqId = '';
                 try {
                   if (signal && signalReqIds && typeof signalReqIds.get === 'function') {
@@ -542,6 +560,9 @@ class TavernScriptBridgeServer(
                 var reqUrl = BASE_URL + '/req/' + encodeURIComponent(reqId) + '?token=' + encodeURIComponent(TOKEN);
                 rawFetch(reqUrl, { method: 'GET', headers: { 'X-Rikka-Bridge-Token': TOKEN } })
                   .then(function (res) {
+                    if (!res.ok) {
+                      throw new Error('Bridge request ' + reqId + ' HTTP ' + res.status);
+                    }
                     var targetUrl = res.headers.get('X-Target-Url') || '';
                     var targetMethod = res.headers.get('X-Target-Method') || 'POST';
                     var headersB64 = res.headers.get('X-Target-Headers') || '';
@@ -591,6 +612,7 @@ class TavernScriptBridgeServer(
                       var pump = function () {
                         return reader.read().then(function (result) {
                           if (result.done) {
+                            delete activeControllers[reqId];
                             nativeCall('onComplete', [TOKEN, reqId]);
                             return;
                           }
@@ -605,6 +627,7 @@ class TavernScriptBridgeServer(
                         });
                       };
                       return pump().catch(function (err) {
+                        delete activeControllers[reqId];
                         nativeCall('onError', [TOKEN, reqId, String(err && err.message || err)]);
                       });
                     }
@@ -614,10 +637,12 @@ class TavernScriptBridgeServer(
                         var slice = bytes.subarray(offset, Math.min(offset + 48 * 1024, bytes.length));
                         nativeCall('onChunkBase64', [TOKEN, reqId, b64FromUint8(slice)]);
                       }
+                      delete activeControllers[reqId];
                       nativeCall('onComplete', [TOKEN, reqId]);
                     });
                   })
                   .catch(function (err) {
+                    delete activeControllers[reqId];
                     nativeCall('onError', [TOKEN, reqId, String(err && err.message || err)]);
                   });
               }
@@ -645,6 +670,14 @@ class TavernScriptBridgeServer(
               function notifyReady() {
                 var hooked = window.fetch !== rawFetchShim;
                 nativeCall('onReady', [TOKEN, SCRIPT_COUNT, hooked]);
+                if (!hooked && SCRIPT_COUNT > 0) {
+                  // 有些脚本异步替换 window.fetch，300ms 后补检一次
+                  setTimeout(function () {
+                    if (window.fetch !== rawFetchShim) {
+                      nativeCall('onReady', [TOKEN, SCRIPT_COUNT, true]);
+                    }
+                  }, 300);
+                }
               }
 
               window.__RIKKA_BRIDGE__ = {

@@ -154,7 +154,8 @@ fun TavernScriptsPage(vm: TavernScriptsVM = koinViewModel()) {
                         text = stringResource(R.string.tavern_scripts_page_import_json),
                         icon = HugeIcons.FileScript,
                         onClick = {
-                            importLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream", "text/plain"))
+                            // 部分 OEM 文件管理器和微信/QQ 下载目录会把 .json 识别成非标准 MIME，交给解析器校验格式
+                            importLauncher.launch(arrayOf("*/*"))
                         },
                         modifier = Modifier.weight(1f),
                     )
@@ -162,7 +163,7 @@ fun TavernScriptsPage(vm: TavernScriptsVM = koinViewModel()) {
                         text = stringResource(R.string.tavern_scripts_page_import_js),
                         icon = HugeIcons.CodeSimple,
                         onClick = {
-                            importLauncher.launch(arrayOf("application/javascript", "text/javascript", "text/plain", "application/octet-stream"))
+                            importLauncher.launch(arrayOf("*/*"))
                         },
                         modifier = Modifier.weight(1f),
                     )

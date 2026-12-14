@@ -133,6 +133,37 @@ class TavernScriptBridgeServerTest {
     }
 
     @Test
+    fun `bridge script prefers init signal and hardens dispatch lifecycle`() {
+        get("/bridge.js").use { response ->
+            assertEquals(200, response.code)
+            val body = response.body.string()
+
+            // init.signal 在 input.signal 之后赋值，符合 Fetch 规范里 init 优先
+            val inputSignal = body.indexOf("if (input.signal) signal = input.signal;")
+            val initSignal = body.indexOf("if (init && init.signal) signal = init.signal;")
+            assertTrue("input.signal handling missing", inputSignal >= 0)
+            assertTrue("init.signal handling missing", initSignal >= 0)
+            assertTrue("init.signal must override input.signal", initSignal > inputSignal)
+            assertFalse(body.contains("var signal = init && init.signal ? init.signal : null;"))
+
+            // /req 响应失败时抛错交给外层 onError，而不是继续当 200 处理
+            assertTrue(body.contains("if (!res.ok) {"))
+            assertTrue(
+                body.contains("throw new Error('Bridge request ' + reqId + ' HTTP ' + res.status);")
+            )
+
+            // 流正常结束、流异常和顶层异常都要清理 activeControllers
+            val cleanupCount = Regex("delete activeControllers\\[reqId\\];").findAll(body).count()
+            assertTrue("expected activeControllers cleanup in all paths, got $cleanupCount", cleanupCount >= 3)
+
+            // 首次未挂钩且存在脚本时，300ms 后补检并重新上报 onReady
+            assertTrue(body.contains("if (!hooked && SCRIPT_COUNT > 0)"))
+            assertTrue(body.contains("}, 300);"))
+            assertTrue(body.contains("nativeCall('onReady', [TOKEN, SCRIPT_COUNT, true]);"))
+        }
+    }
+
+    @Test
     fun `scripts js wraps every enabled script in try catch with source url`() {
         scripts = listOf(
             "First Script" to "window.first = true;",
@@ -323,6 +354,55 @@ class TavernScriptBridgeServerTest {
     }
 
     @Test
+    fun `aborting a reqId cancels every upstream call sharing that reqId`() {
+        mockUpstream.chunkDelayMs = 800
+        mockUpstream.chunks = listOf("1\n", "2\n", "3\n", "4\n", "5\n", "6\n")
+        val reqId = "shared-req-id"
+        fun buildRequest() = Request.Builder()
+            .url(bridgeUrl("/upstream"))
+            .header("X-Target-Url", "http://127.0.0.1:${mockUpstream.port}/v1/chat/completions")
+            .header("X-Target-Method", "POST")
+            .header("X-Target-Headers", encodeHeaders(listOf("Content-Type" to "text/event-stream")))
+            .header("X-Rikka-Req-Id", reqId)
+            .post("{}".toRequestBody("application/octet-stream".toMediaType()))
+            .build()
+
+        runBlocking {
+            val deferreds = (0 until 2).map {
+                async(Dispatchers.IO) {
+                    runCatching {
+                        client.newCall(buildRequest()).execute().use { response ->
+                            assertEquals(200, response.code)
+                            val source = response.body.source()
+                            while (source.readUtf8Line() != null) {
+                                // 持续读到取消导致连接关闭
+                            }
+                        }
+                    }
+                }
+            }
+            // 等两个共享 reqId 的上游流都建立起来
+            val startDeadline = System.currentTimeMillis() + 5_000
+            while (mockUpstream.activeStreams.get() < 2 && System.currentTimeMillis() < startDeadline) {
+                delay(25)
+            }
+            assertEquals(2, mockUpstream.activeStreams.get())
+
+            server.abortUpstream(reqId)
+            withTimeoutOrNull(5_000) { deferreds.forEach { it.await() } }
+
+            val endDeadline = System.currentTimeMillis() + 5_000
+            while (mockUpstream.activeStreams.get() > 0 && System.currentTimeMillis() < endDeadline) {
+                delay(25)
+            }
+            assertEquals(0, mockUpstream.activeStreams.get())
+            // 两个上游连接都被取消（而不是只取消最后登记的那一个）
+            assertEquals(2, mockUpstream.disconnectedStreams.get())
+            assertEquals(2, mockUpstream.recorded.size)
+        }
+    }
+
+    @Test
     fun `upstream rejects requests without target url`() {
         val request = Request.Builder()
             .url(bridgeUrl("/upstream"))
@@ -370,6 +450,12 @@ class TavernScriptBridgeServerTest {
         val recorded = CopyOnWriteArrayList<Recorded>()
         val clientDisconnected = AtomicBoolean(false)
         val connectionClosed = AtomicBoolean(false)
+
+        /** 正在逐块写数据的流式连接数。 */
+        val activeStreams = AtomicInteger(0)
+
+        /** 被客户端中断的连接数（写 chunk 时抛异常）。 */
+        val disconnectedStreams = AtomicInteger(0)
         private val requestCount = AtomicInteger(0)
 
         @Volatile
@@ -441,9 +527,10 @@ class TavernScriptBridgeServerTest {
                                 output.flush()
 
                                 if (chunkDelayMs > 0) {
-                                    chunks.forEachIndexed { index, chunk ->
-                                        if (!running.get()) return@forEachIndexed
-                                        try {
+                                    activeStreams.incrementAndGet()
+                                    try {
+                                        chunks.forEachIndexed { index, chunk ->
+                                            if (!running.get()) return@forEachIndexed
                                             val bytes = chunk.toByteArray(Charsets.UTF_8)
                                             output.write(
                                                 "${Integer.toHexString(bytes.size)}\r\n".toByteArray(Charsets.UTF_8)
@@ -451,17 +538,16 @@ class TavernScriptBridgeServerTest {
                                             output.write(bytes)
                                             output.write("\r\n".toByteArray(Charsets.UTF_8))
                                             output.flush()
-                                        } catch (e: Exception) {
-                                            clientDisconnected.set(true)
-                                            return@thread
+                                            if (index < chunks.lastIndex) Thread.sleep(chunkDelayMs)
                                         }
-                                        if (index < chunks.lastIndex) Thread.sleep(chunkDelayMs)
-                                    }
-                                    try {
                                         output.write("0\r\n\r\n".toByteArray(Charsets.UTF_8))
                                         output.flush()
                                     } catch (e: Exception) {
                                         clientDisconnected.set(true)
+                                        disconnectedStreams.incrementAndGet()
+                                        return@thread
+                                    } finally {
+                                        activeStreams.decrementAndGet()
                                     }
                                 } else {
                                     val bytes = jsonResponse.toByteArray(Charsets.UTF_8)

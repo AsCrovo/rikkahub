@@ -162,7 +162,10 @@ fun TavernScriptPanelPage(
                     key(viewGeneration) {
                         AndroidView(
                             factory = { ctx ->
-                                runtime.attachToActivity(ctx)
+                                runtime.attachToActivity(ctx).also { view ->
+                                    // 等 WebView 完成一次真实布局（innerWidth > 0）后再唤起脚本面板
+                                    view.post { runtime.openPanel() }
+                                }
                             },
                             onRelease = { view ->
                                 (view.parent as? android.view.ViewGroup)?.removeView(view)

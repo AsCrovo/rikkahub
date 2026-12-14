@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.MutableContextWrapper
 import android.graphics.Color
@@ -210,9 +211,13 @@ class TavernScriptRuntime(
      * 否则 `<select>` 或 JS 对话框会因 BadTokenException 崩溃。
      */
     fun attachToActivity(activityContext: Context): WebView {
-        this.activityContext = activityContext
-        contextWrapper.baseContext = activityContext
+        // Compose 的 AndroidView 传进来的可能是 ContextThemeWrapper，先解包到真正的 Activity
+        val unwrapped = findActivity(activityContext) ?: activityContext
+        this.activityContext = unwrapped
+        contextWrapper.baseContext = unwrapped
         val view = ensureWebViewOnMain()
+        view.onResume()
+        view.resumeTimers()
         (view.parent as? ViewGroup)?.removeView(view)
         val settings = settingsStore.settingsFlow.value
         if (settings.tavernScriptsEnabled && bridgeServer == null) {
@@ -424,7 +429,7 @@ class TavernScriptRuntime(
             useWideViewPort = true
             loadWithOverviewMode = true
             javaScriptCanOpenWindowsAutomatically = true
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
         }
         if (BuildConfig.DEBUG) {
             WebView.setWebContentsDebuggingEnabled(true)
@@ -524,6 +529,9 @@ class TavernScriptRuntime(
         }
         view.addJavascriptInterface(NativeBridge(), "__RikkaNative")
         webView = view
+        // 无界面首次创建时也保持计时器运行，避免切后台后脚本被暂停
+        view.onResume()
+        view.resumeTimers()
         return view
     }
 
@@ -549,11 +557,11 @@ class TavernScriptRuntime(
 
     /** 仅在挂载了 Activity 时展示 JS 对话框；隐藏态返回 false 由调用方取消防卡死。 */
     private fun showJsDialog(show: (Activity) -> Unit): Boolean {
-        val activity = activityContext as? Activity
+        val activity = findActivity(activityContext)
         if (activity == null || activity.isFinishing || activity.isDestroyed) return false
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post {
-                val current = activityContext as? Activity
+                val current = findActivity(activityContext)
                 if (current != null && !current.isFinishing && !current.isDestroyed) {
                     show(current)
                 }
@@ -598,6 +606,16 @@ class TavernScriptRuntime(
             }.onFailure { Log.w(TAG, "openPanel evaluateJavascript failed", it) }
         }
         Log.d(TAG, "openPanel requested on port ${server.port}")
+    }
+
+    /** Compose 传入的 Context 可能是 ContextThemeWrapper 等包装类型，逐层解包到 Activity。 */
+    private fun findActivity(context: Context?): Activity? {
+        var current = context
+        while (current != null) {
+            if (current is Activity) return current
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        return null
     }
 
     // endregion
