@@ -16,7 +16,7 @@
 
 > [!IMPORTANT]
 > **這是 [RikkaHub](https://github.com/rikkahub/rikkahub) 的個人 fork（魔改版）。**
-> 基於上游 **3.3.1**（`2435dbdf`），額外實作了對話「擲骰子」功能與 SSH 本機連接埠轉送。
+> 基於上游 **3.3.1**（`2435dbdf`），額外實作了對話「擲骰子」功能、SSH 本機連接埠轉送與酒館腳本宿主（TavernHelper）。
 > 下方的官方下載連結仍然指向官方發布，本 fork 的下載見 [下載本 fork](#-下載本-fork)。
 > 上游不接受 Pull Request，本 fork 與上游專案沒有隸屬關係，也不受其支援。
 
@@ -27,7 +27,7 @@
 | **基線** | RikkaHub `3.3.1`（`2435dbdf`） |
 | **儲存庫** | https://github.com/AsCrovo/rikkahub |
 | **分支** | [`local/dice`](https://github.com/AsCrovo/rikkahub/tree/local/dice) |
-| **發布** | [`local-v5`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v5) |
+| **發布** | [`local-v6`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v6) |
 | **授權** | AGPL-3.0，繼承自上游 |
 | **實作方式** | Vibe coding —— 見 [Vibe Coding 聲明](#-vibe-coding-聲明) |
 
@@ -43,13 +43,13 @@
 
 ## 🍴 下載本 fork
 
-到 [**最新 Release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v5) 下載 APK：
+到 [**最新 Release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v6) 下載 APK：
 
 | 檔案 | 適用場景 |
 |:---|:---|
-| `RikkaHub-Local-v5-universal.apk`（61.5 MB） | 通用包，任何裝置都能裝，最保險 |
-| `RikkaHub-Local-v5-arm64-v8a.apk`（58.6 MB） | 絕大多數真機 |
-| `RikkaHub-Local-v5-x86_64.apk`（58.6 MB） | 模擬器（MuMu、雷電等） |
+| `RikkaHub-Local-v6-universal.apk`（62.8 MB） | 通用包，任何裝置都能裝，最保險 |
+| `RikkaHub-Local-v6-arm64-v8a.apk`（59.8 MB） | 絕大多數真機 |
+| `RikkaHub-Local-v6-x86_64.apk`（59.9 MB） | 模擬器（MuMu、雷電等） |
 
 套件名為 `me.rerere.rikkahub.debug`，可以與官方版共存。需要 Android 8.0+（`minSdk 26`）。
 
@@ -119,6 +119,15 @@
 - `ChatNotificationManager` 啟動時清掉無主通知，並訂閱登記簿兜底取消
 - 順帶修掉 `SshForwardService` 與前景產生通知共用 ID 2002 的撞號問題
 
+## 📜 酒館腳本宿主（TavernHelper）
+
+在 App 內嵌一個持久化的 Android WebView 腳本宿主，直接執行 TavernHelper 腳本（適配如《盧克之光 V13.0》等腳本），產生時把 LLM 請求交給腳本處理。
+
+- **內嵌持久化 Android WebView 腳本宿主 + 本機無 CORS 雙向真流式橋接**：本機 Ktor CIO 環回橋接服務，`/upstream` 走從預設用戶端拆出的 `directOkHttpClient`（杜絕攔截器遞迴），OkHttp 真流式逐塊轉送並支援取消；複用 RikkaHub 的代理設定、SSH 連接埠轉送與逾時設定
+- **穩定 origin**：優先綁定固定回環連接埠 `127.0.0.1:47891`，保持 WebView origin 穩定，持久化腳本的 `localStorage` 設定
+- **匯入方式**：支援匯入 TavernHelper 單物件 JSON、JSON 陣列和原始 `.js`；正文存 `filesDir/tavern_scripts`，元資訊與總開關存 DataStore —— **零 Room 資料庫 schema 改動**（繼續與官方 DB v34 備份互通）
+- **入口**：**擴充功能 → 酒館腳本** 匯入與啟停；匯入後聊天輸入框骰子旁出現快捷按鈕，一鍵開啟控制面板（頂列蟲形按鈕可看 WebView 主控台日誌），產生期間結合 `ChatGenerationTracker` 保持背景活躍
+
 ## 🤖 Vibe Coding 聲明
 
 > [!NOTE]
@@ -128,11 +137,12 @@
 
 具體來說：
 
-- **每一處改動都可查。** 工作拆成多個小提交，分別打了 tag（`dice-impl-v1` → `local-v5`），
+- **每一處改動都可查。** 工作拆成多個小提交，分別打了 tag（`dice-impl-v1` → `local-v6`），
   放在獨立分支上，沒有對上游歷史做過 force-push。
 - **是驗證過的，不是只生成過。** 改動通過了 `compileGithubDebugKotlin`、`spotlessCheck`、
   完整的 `assembleGithubDebug` 建置，以及骰子邏輯與 SSH 轉送堆疊的 JVM 單元測試；
-  骰子 UI、資料庫遷移、連接埠轉送通道（含背景保活）和通知生命週期在 Android 12 模擬器（MuMu）和真機上都實際跑過。
+  酒館腳本宿主已通過 `spotlessCheck`、JVM 單元測試（含真實 `V13.0.json` 解析、URL 比對及本機環回流式/取消測試）與 `assembleGithubDebug` 建置
+  （暫未完成真機/模擬器端到端實測；骰子、資料庫遷移、連接埠轉送與通知生命週期已在模擬器上實跑過）。
 - **與上游相容。** 資料庫 schema 與 identity hash 和官方 3.3.1 完全一致，備份與安裝可以互通。
 - **但它仍然是一個 fork，而且 AI 寫的程式碼比手寫程式碼更值得警惕。**
   它沒有經過上游作者審閱，可能存在「看起來合理、實際有細微錯誤」的邏輯，也不提供任何上游支援。

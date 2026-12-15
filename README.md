@@ -16,8 +16,8 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 
 > [!IMPORTANT]
 > **This is a personal fork of [RikkaHub](https://github.com/rikkahub/rikkahub).**
-> It is based on upstream **3.3.1** (`2435dbdf`) and adds a **Dice** feature for conversations
-> plus **SSH local port forwarding** for workspaces.
+> It is based on upstream **3.3.1** (`2435dbdf`) and adds a **Dice** feature for conversations,
+> **SSH local port forwarding** for workspaces, and a **TavernHelper script host**.
 > All upstream download links below still point to the official releases — for this fork, see
 > [Download This Fork](#-download-this-fork).
 > Upstream does not accept pull requests; this fork is not affiliated with or supported by the upstream project.
@@ -29,7 +29,7 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 | **Base** | RikkaHub `3.3.1` (`2435dbdf`) |
 | **Fork** | https://github.com/AsCrovo/rikkahub |
 | **Branch** | [`local/dice`](https://github.com/AsCrovo/rikkahub/tree/local/dice) |
-| **Release** | [`local-v5`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v5) |
+| **Release** | [`local-v6`](https://github.com/AsCrovo/rikkahub/releases/tag/local-v6) |
 | **License** | AGPL-3.0, inherited from upstream |
 | **How it was built** | Vibe coding — see the [Vibe Coding Declaration](#-vibe-coding-declaration) |
 
@@ -45,13 +45,13 @@ Click to join our Discord server 👉 [【RikkaHub】](https://discord.gg/9weBqx
 
 ## 🍴 Download This Fork
 
-Grab the APK for this fork from the [**latest release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v5):
+Grab the APK for this fork from the [**latest release**](https://github.com/AsCrovo/rikkahub/releases/tag/local-v6):
 
 | File | Use for |
 |:---|:---|
-| `RikkaHub-Local-v5-universal.apk` (61.5 MB) | Any device — safest choice |
-| `RikkaHub-Local-v5-arm64-v8a.apk` (58.6 MB) | Most real phones |
-| `RikkaHub-Local-v5-x86_64.apk` (58.6 MB) | Emulators (MuMu, LDPlayer, ...) |
+| `RikkaHub-Local-v6-universal.apk` (62.8 MB) | Any device — safest choice |
+| `RikkaHub-Local-v6-arm64-v8a.apk` (59.8 MB) | Most real phones |
+| `RikkaHub-Local-v6-x86_64.apk` (59.9 MB) | Emulators (MuMu, LDPlayer, ...) |
 
 Package name is `me.rerere.rikkahub.debug`, so it installs side by side with the official build.
 Requires Android 8.0+ (`minSdk 26`).
@@ -129,6 +129,25 @@ The fix replaces that cross-process intent round-trip:
 - Also fixes a notification-ID collision between `SshForwardService` and the foreground
   generation notification (both used 2002)
 
+## 📜 TavernHelper Script Host
+
+An embedded, persistent Android WebView script host that runs TavernHelper scripts (e.g. 《卢克之光 V13.0》)
+directly inside the app, routing outgoing LLM generation requests through the scripts.
+
+- **Embedded persistent Android WebView host + local CORS-free, truly streaming bridge**: a local Ktor CIO
+  loopback bridge whose `/upstream` uses a separate `directOkHttpClient` (split out of the default client to
+  prevent interceptor recursion); OkHttp streams upstream bytes chunk by chunk with cancellation, reusing
+  RikkaHub's proxy settings, SSH port forwarding and timeout settings
+- **Stable origin**: prefers the fixed loopback port `127.0.0.1:47891`, keeping the WebView origin stable so
+  the scripts' `localStorage` configuration persists
+- **Import formats**: TavernHelper single-object JSON, JSON arrays and raw `.js`; script bodies live in
+  `filesDir/tavern_scripts`, metadata and the global switch live in DataStore — **zero Room database schema
+  changes** (backups stay interchangeable with official DB v34)
+- **Entry points**: **Extensions → Tavern Scripts** to import and toggle scripts; once imported, a shortcut
+  button appears next to the dice button in the chat input bar to open the control panel (the bug icon in the
+  top bar shows WebView console logs); during generation it hooks `ChatGenerationTracker` to stay alive in
+  the background
+
 ## 🤖 Vibe Coding Declaration
 
 > [!NOTE]
@@ -139,12 +158,14 @@ The fix replaces that cross-process intent round-trip:
 What that means in practice:
 
 - **Every change is inspectable.** Work is split into small commits, each tagged
-  (`dice-impl-v1` → `local-v5`), on a dedicated branch. Nothing was force-pushed over upstream history.
+  (`dice-impl-v1` → `local-v6`), on a dedicated branch. Nothing was force-pushed over upstream history.
 - **It was verified, not merely generated.** Changes passed `compileGithubDebugKotlin`,
   `spotlessCheck`, the full `assembleGithubDebug` build, and JVM unit tests for the dice logic
-  and the SSH forwarding stack. The dice UI, the database migration, the port-forwarding
-  tunnel (including background keep-alive) and the notification lifecycle were exercised on a
-  real Android 12 emulator (MuMu) and on a physical device.
+  and the SSH forwarding stack. The TavernHelper script host passed `spotlessCheck`, JVM unit tests
+  (including parsing the real `V13.0.json`, URL matching, and loopback streaming/cancellation tests) and
+  the `assembleGithubDebug` build (end-to-end testing on a device/emulator is not done yet; the dice,
+  database migration, port forwarding and notification lifecycle were exercised on a real Android 12
+  emulator (MuMu) and on a physical device).
 - **It is upstream-compatible.** The database schema and identity hash are byte-identical to
   official 3.3.1, so backups and installs interoperate.
 - **It is still a fork, and AI-written code deserves more scrutiny than hand-written code.**
