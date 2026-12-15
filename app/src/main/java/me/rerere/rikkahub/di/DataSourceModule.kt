@@ -39,7 +39,6 @@ import me.rerere.rikkahub.data.remote.SponsorAPI
 import me.rerere.rikkahub.data.sync.BackupManager
 import me.rerere.rikkahub.data.sync.S3Sync
 import me.rerere.rikkahub.data.sync.webdav.WebDavSync
-import me.rerere.rikkahub.data.tavern.TavernScriptBridgeServer
 import me.rerere.rikkahub.data.tavern.TavernScriptRepository
 import me.rerere.rikkahub.data.tavern.TavernScriptRuntime
 import me.rerere.rikkahub.service.memoryDreamKeepAlive
@@ -250,14 +249,17 @@ val dataSourceModule = module {
         )
     }
 
-    // 进程启动即创建并监听设置，脚本启用时后台常驻宿主（不依赖业务是否用到默认网络客户端）
-    single(createdAtStart = true) {
+    // 脚本启用时后台常驻宿主，不依赖业务是否用到默认网络客户端。
+    // 不设 createdAtStart：真正需要在启动时创建的话由 RikkaHubApp 在 CrashHandler 装好之后自己取，
+    // 这样任何构造失败都只打日志，不会在 startKoin 阶段把进程带走。
+    single {
         TavernScriptRuntime(
             context = get(),
             settingsStore = get(),
             repository = get(),
             directOkHttpClient = get(named(DIRECT_OKHTTP_CLIENT)),
-            appScope = get(),
+            // 必须显式写类型：appModule 只注册了 AppScope，get() 会去解析 CoroutineScope 而解析不到
+            appScope = get<AppScope>(),
         )
     }
 

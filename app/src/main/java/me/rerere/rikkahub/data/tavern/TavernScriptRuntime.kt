@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
@@ -85,6 +86,9 @@ private data class BridgeResponseHead(
 /**
  * 持久化 WebView 酒馆脚本宿主：启动本机桥接服务、加载启用的脚本、把 OkHttp 出站的 LLM 请求
  * 交给 WebView 内被脚本劫持的 `window.fetch` 处理，并把响应头与流式响应体回传给原生。
+ *
+ * 构造时只登记设置流，不创建 WebView，也不启动桥接服务：这些都等到
+ * `tavernScriptsEnabled == true` 时才按需在 [applyConfig] 里做。
  */
 class TavernScriptRuntime(
     context: Context,
@@ -93,6 +97,27 @@ class TavernScriptRuntime(
     private val directOkHttpClient: OkHttpClient,
     private val appScope: CoroutineScope,
 ) {
+    /**
+     * 给 Koin 用的构造：接 [AppScope] 而不是 [CoroutineScope]。
+     *
+     * 和 [SettingsStore] 一样保留宽类型的主构造函数，单测可以继续传 `TestScope`；
+     * DI 侧只能传 AppScope，写 `get()` 也不会再被解析成 `CoroutineScope`。
+     * 参数显式上转成 [CoroutineScope]：AppScope 是它的子类型，不上转的话这次委派会挑中自己。
+     */
+    constructor(
+        context: Context,
+        settingsStore: SettingsStore,
+        repository: TavernScriptRepository,
+        directOkHttpClient: OkHttpClient,
+        appScope: AppScope,
+    ) : this(
+        context = context,
+        settingsStore = settingsStore,
+        repository = repository,
+        directOkHttpClient = directOkHttpClient,
+        appScope = appScope as CoroutineScope,
+    )
+
     private val appContext: Context = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val contextWrapper = MutableContextWrapper(appContext)
