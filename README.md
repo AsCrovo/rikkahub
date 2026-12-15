@@ -49,9 +49,9 @@ Grab the APK for this fork from the [**latest release**](https://github.com/AsCr
 
 | File | Use for |
 |:---|:---|
-| `RikkaHub-Local-v6-universal.apk` (62.8 MB) | Any device — safest choice |
-| `RikkaHub-Local-v6-arm64-v8a.apk` (59.8 MB) | Most real phones |
-| `RikkaHub-Local-v6-x86_64.apk` (59.9 MB) | Emulators (MuMu, LDPlayer, ...) |
+| `RikkaHub-Local-v6-universal.apk` (61.1 MB) | Any device — safest choice |
+| `RikkaHub-Local-v6-arm64-v8a.apk` (58.2 MB) | Most real phones |
+| `RikkaHub-Local-v6-x86_64.apk` (58.3 MB) | Emulators (MuMu, LDPlayer, ...) |
 
 Package name is `me.rerere.rikkahub.debug`, so it installs side by side with the official build.
 Requires Android 8.0+ (`minSdk 26`).
@@ -163,9 +163,12 @@ What that means in practice:
   `spotlessCheck`, the full `assembleGithubDebug` build, and JVM unit tests for the dice logic
   and the SSH forwarding stack. The TavernHelper script host passed `spotlessCheck`, JVM unit tests
   (including parsing the real `V13.0.json`, URL matching, and loopback streaming/cancellation tests) and
-  the `assembleGithubDebug` build (end-to-end testing on a device/emulator is not done yet; the dice,
-  database migration, port forwarding and notification lifecycle were exercised on a real Android 12
-  emulator (MuMu) and on a physical device).
+  the `assembleGithubDebug` build. A Koin DI regression test (`TavernKoinWiringTest`) was added on top:
+  it binds only `AppScope` and deliberately leaves `CoroutineScope` unbound (mirroring the real
+  `appModule`), then asserts that the tavern dependencies and the default `OkHttpClient` all resolve,
+  so a startup `NoDefinitionFoundException` cannot come back unnoticed (end-to-end testing on a
+  device/emulator is not done yet; the dice, database migration, port forwarding and notification
+  lifecycle were exercised on a real Android 12 emulator (MuMu) and on a physical device).
 - **It is upstream-compatible.** The database schema and identity hash are byte-identical to
   official 3.3.1, so backups and installs interoperate.
 - **It is still a fork, and AI-written code deserves more scrutiny than hand-written code.**

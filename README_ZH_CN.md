@@ -47,9 +47,9 @@
 
 | 文件 | 适用场景 |
 |:---|:---|
-| `RikkaHub-Local-v6-universal.apk`（62.8 MB） | 通用包，任何设备都能装，最保险 |
-| `RikkaHub-Local-v6-arm64-v8a.apk`（59.8 MB） | 绝大多数真机 |
-| `RikkaHub-Local-v6-x86_64.apk`（59.9 MB） | 模拟器（MuMu、雷电等） |
+| `RikkaHub-Local-v6-universal.apk`（61.1 MB） | 通用包，任何设备都能装，最保险 |
+| `RikkaHub-Local-v6-arm64-v8a.apk`（58.2 MB） | 绝大多数真机 |
+| `RikkaHub-Local-v6-x86_64.apk`（58.3 MB） | 模拟器（MuMu、雷电等） |
 
 包名为 `me.rerere.rikkahub.debug`，可以与官方版共存。需要 Android 8.0+（`minSdk 26`）。
 
@@ -140,7 +140,10 @@
   放在独立分支上，没有对上游历史做过 force-push。
 - **是验证过的，不是只生成过。** 改动通过了 `compileGithubDebugKotlin`、`spotlessCheck`、
   完整的 `assembleGithubDebug` 构建，以及骰子逻辑与 SSH 转发栈的 JVM 单元测试；
-  酒馆脚本宿主已通过 `spotlessCheck`、JVM 单元测试（含真实 `V13.0.json` 解析、URL 匹配及本机环回流式/取消测试）与 `assembleGithubDebug` 构建
+  酒馆脚本宿主已通过 `spotlessCheck`、JVM 单元测试（含真实 `V13.0.json` 解析、URL 匹配及本机环回流式/取消测试）与 `assembleGithubDebug` 构建。
+  另外补充了 Koin DI 回归单测 `TavernKoinWiringTest`：它只绑定 `AppScope`、刻意不绑定
+  `CoroutineScope`（还原真实 `appModule`），实测四处酒馆相关依赖与默认 `OkHttpClient` 都能解析，
+  防止启动期再次出现 `NoDefinitionFoundException` 秒退。
   （暂未完成真机/模拟器端到端实测；骰子、数据库迁移、端口转发与通知生命周期已在模拟器上实跑过）。
 - **与上游兼容。** 数据库 schema 与 identity hash 和官方 3.3.1 完全一致，备份与安装可以互通。
 - **但它仍然是一个 fork，而且 AI 写的代码比手写代码更值得警惕。**
