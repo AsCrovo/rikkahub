@@ -10,13 +10,11 @@ import me.rerere.asr.ASRProviderSetting
 import me.rerere.mediagen.provider.MediaGenerationProviderSetting
 import me.rerere.rikkahub.data.ai.mcp.McpServerConfig
 import me.rerere.rikkahub.data.model.Assistant
-import me.rerere.rikkahub.data.model.DicePreset
 import me.rerere.rikkahub.data.model.Lorebook
 import me.rerere.rikkahub.data.model.PromptInjection
 import me.rerere.rikkahub.data.model.QuickMessage
 import me.rerere.rikkahub.data.model.Tag
 import me.rerere.rikkahub.data.sync.s3.S3Config
-import me.rerere.rikkahub.data.tavern.TavernScriptMeta
 import me.rerere.rikkahub.ui.theme.CustomTheme
 import me.rerere.search.SearchCommonOptions
 import me.rerere.search.SearchServiceOptions
@@ -163,7 +161,6 @@ private val SAMPLE = Settings(
     modeInjections = listOf(PromptInjection.ModeInjection(id = id(14), name = "mode")),
     lorebooks = listOf(Lorebook(id = id(12), name = "lorebook")),
     quickMessages = listOf(QuickMessage(id = id(13), title = "hi")),
-    dicePresets = listOf(DicePreset(min = 1, max = 4, name = "D4")),
     webServerEnabled = true,
     webServerPort = 9090,
     webServerJwtEnabled = true,
@@ -171,18 +168,6 @@ private val SAMPLE = Settings(
     webServerLocalhostOnly = true,
     backupReminderConfig = BackupReminderConfig(enabled = true),
     sponsorAlertDismissedAt = 7,
-    tavernScriptsEnabled = true,
-    tavernScripts = listOf(
-        TavernScriptMeta(
-            id = "script-1",
-            name = "Tavern Script",
-            info = "info",
-            enabled = true,
-            fileName = "script-1.js",
-            sizeBytes = 1024,
-            importedAt = 123,
-        ),
-    ),
 )
 
 private val STORED_KEYS = setOf(
@@ -236,9 +221,6 @@ private val STORED_KEYS = setOf(
     "mode_injections",
     "lorebooks",
     "quick_messages",
-    "dice_presets",
     "backup_reminder_config",
     "sponsor_alert_dismissed_at",
-    "tavern_scripts_enabled",
-    "tavern_scripts",
 )

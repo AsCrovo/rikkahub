@@ -1980,38 +1980,4 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="quick_start_card_desc">RikkaHub 需要接入模型服务商才能聊天。跟着快速入门配置提供商和默认模型，也可以从 DeepSeek 迁移聊天记录。</string>
   <string name="setting_page_quick_start">快速入门</string>
   <string name="setting_page_quick_start_desc">一步步配置提供商和模型，或从 DeepSeek 迁移</string>
-
-  <!-- 酒馆脚本 -->
-  <string name="extensions_page_tavern_scripts">酒馆脚本</string>
-  <string name="extensions_page_tavern_scripts_desc">导入并运行 TavernHelper 脚本</string>
-  <string name="tavern_scripts_page_section_engine">脚本引擎</string>
-  <string name="tavern_scripts_page_engine_enabled_title">启用脚本宿主</string>
-  <string name="tavern_scripts_page_engine_enabled_desc">在后台运行已启用的脚本，并把 LLM 请求交给脚本处理</string>
-  <string name="tavern_scripts_page_state_disabled">未启用</string>
-  <string name="tavern_scripts_page_state_starting">启动中…</string>
-  <string name="tavern_scripts_page_state_ready">已就绪 · 已挂钩 · 端口 %1$d</string>
-  <string name="tavern_scripts_page_state_ready_unhooked">已就绪 · 未挂钩 · 端口 %1$d</string>
-  <string name="tavern_scripts_page_state_error">异常：%1$s</string>
-  <string name="tavern_scripts_page_import_json">导入 .json</string>
-  <string name="tavern_scripts_page_import_js">导入 .js</string>
-  <string name="tavern_scripts_page_open_panel">控制面板</string>
-  <string name="tavern_scripts_page_reload">重载引擎</string>
-  <string name="tavern_scripts_page_section_scripts">已导入脚本</string>
-  <string name="tavern_scripts_page_empty_title">还没有脚本</string>
-  <string name="tavern_scripts_page_empty_hint">点「导入 .json」选择 TavernHelper 脚本（如 V13.0.json），或点「导入 .js」选择纯 JavaScript 文件。</string>
-  <string name="tavern_scripts_page_delete_title">删除脚本</string>
-  <string name="tavern_scripts_page_delete_message">确定删除「%1$s」吗？脚本文件也会一并删除。</string>
-  <string name="tavern_scripts_page_import_success">已导入 %1$d 个脚本</string>
-  <string name="tavern_scripts_page_import_failed">导入失败：%1$s</string>
-  <string name="tavern_scripts_page_size">%1$s</string>
-  <string name="tavern_scripts_page_no_enabled_scripts">脚本宿主已启用，但还没有开启任何脚本。</string>
-  <string name="tavern_scripts_page_untitled_script">未命名脚本</string>
-  <string name="tavern_panel_page_title">脚本面板</string>
-  <string name="tavern_panel_page_reload">重载</string>
-  <string name="tavern_panel_page_console">控制台日志</string>
-  <string name="tavern_panel_page_manage">管理脚本</string>
-  <string name="tavern_panel_page_console_empty">暂无控制台输出</string>
-  <string name="tavern_panel_page_console_clear">清空</string>
-  <string name="tavern_panel_page_not_ready">脚本宿主未运行，请先启用并导入脚本。</string>
-  <string name="chat_input_tavern_panel_title">脚本面板</string>
 </resources>

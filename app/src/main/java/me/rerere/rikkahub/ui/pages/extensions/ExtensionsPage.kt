@@ -18,7 +18,6 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.rikkahub.R
 import me.rerere.hugeicons.stroke.Book03
 import me.rerere.hugeicons.stroke.File02
-import me.rerere.hugeicons.stroke.FileScript
 import me.rerere.hugeicons.stroke.Folder01
 import me.rerere.hugeicons.stroke.Puzzle
 import me.rerere.hugeicons.stroke.Zap
@@ -81,12 +80,6 @@ fun ExtensionsPage() {
                         leadingContent = { CardGroupIcon(HugeIcons.Folder01, containerColor = containerColor, contentColor = contentColor) },
                         headlineContent = { Text(stringResource(R.string.extensions_page_workspace)) },
                         supportingContent = { Text(stringResource(R.string.extensions_page_workspace_desc)) },
-                    )
-                    item(
-                        onClick = { navController.navigate(Screen.TavernScripts) },
-                        leadingContent = { CardGroupIcon(HugeIcons.FileScript, containerColor = containerColor, contentColor = contentColor) },
-                        headlineContent = { Text(stringResource(R.string.extensions_page_tavern_scripts)) },
-                        supportingContent = { Text(stringResource(R.string.extensions_page_tavern_scripts_desc)) },
                     )
                 }
             }

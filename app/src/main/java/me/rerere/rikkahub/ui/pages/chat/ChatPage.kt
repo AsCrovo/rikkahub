@@ -76,7 +76,6 @@ import me.rerere.hugeicons.stroke.MessageAdd01
 import me.rerere.hugeicons.stroke.MoreVertical
 import me.rerere.hugeicons.stroke.Share04
 import me.rerere.rikkahub.R
-import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.datastore.getSelectedASRProvider
@@ -415,9 +414,6 @@ private fun ChatPageContent(
                     dicePresets = setting.dicePresets,
                     onUpdateDicePresets = { updated ->
                         vm.updateSettings { it.copy(dicePresets = updated) }
-                    },
-                    onOpenTavernPanel = {
-                        navController.navigate(Screen.TavernScriptPanel)
                     },
                     hazeState = hazeState,
                     completionProviders = completionProviders,

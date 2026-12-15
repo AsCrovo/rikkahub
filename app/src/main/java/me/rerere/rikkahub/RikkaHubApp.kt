@@ -35,7 +35,6 @@ import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.data.skills.SkillManager
 import me.rerere.rikkahub.data.sync.BackupManager
 import me.rerere.rikkahub.data.sync.RestoreFailedException
-import me.rerere.rikkahub.data.tavern.TavernScriptRuntime
 import me.rerere.rikkahub.di.appModule
 import me.rerere.rikkahub.di.dataSourceModule
 import me.rerere.rikkahub.di.repositoryModule
@@ -122,11 +121,6 @@ class RikkaHubApp : Application() {
         // Re-open SSH port forwards the user left on auto start
         get<SshForwardManager>().resumeAutoStartForwards()
 
-        // Start watching tavern script settings now, so enabling scripts takes effect without
-        // waiting for the settings page. Wrapped in runCatching on purpose: this must never be
-        // a reason the app cannot start (e.g. a ROM without a usable WebView).
-        initTavernScriptRuntime()
-
         // Increment launch count
         incrementLaunchCount()
 
@@ -157,11 +151,6 @@ class RikkaHubApp : Application() {
                 Log.e(TAG, "resumeMemoryConsolidation failed", it)
             }
         }
-    }
-
-    private fun initTavernScriptRuntime() {
-        runCatching { get<TavernScriptRuntime>() }
-            .onFailure { Log.e(TAG, "Init TavernScriptRuntime failed", it) }
     }
 
     private fun incrementLaunchCount() {
